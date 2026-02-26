@@ -1,0 +1,168 @@
+import React, { useState } from 'react';
+import {
+    View,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    Image,
+    KeyboardAvoidingView,
+    Platform,
+    ScrollView,
+    Alert
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
+import { useAuth } from '../context/AuthContext';
+import { MaterialIcons } from '@expo/vector-icons';
+
+const Login: React.FC = () => {
+    const router = useRouter();
+    const { login } = useAuth();
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
+    const [rememberMe, setRememberMe] = useState(false);
+
+    const handleLogin = async () => {
+        if (!email || !password) {
+            Alert.alert("Error", "Por favor completa todos los campos");
+            return;
+        }
+
+        const success = await login(email, password);
+        if (success) {
+            router.push('/home');
+        } else {
+            Alert.alert("Error", "Usuario o contraseña inválidos");
+        }
+    };
+
+    return (
+        <SafeAreaView className="flex-1 bg-slate-50 dark:bg-slate-950">
+            <KeyboardAvoidingView
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                className="flex-1"
+            >
+                <ScrollView
+                    contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 32, paddingVertical: 16 }}
+                    showsVerticalScrollIndicator={false}
+                >
+                    {/* Header Section */}
+                    <View className="items-center mt-8 mb-8">
+                        <View className="w-28 h-28 bg-white rounded-3xl items-center justify-center shadow-2xl overflow-hidden p-2">
+                            <Image
+                                source={{ uri: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAXpBsqVbHHdc5hhUC8khkJ37dAAZRcreSQwbF5MoslsfNp-War_h8AoI1rRou7ky8QQ874izcxDQrXbQVr6KOIeLlV3ZaaplfBPi6ilze9Du7IJmtlohbPPt7I3M-CHV4GxU5fhdRGLNzwllpf0CYvPrTIY5tRNNRVDUlNsuyipYfevUyLFORoOiskOeIimZvX8Asxpi73BMmg9VI5S24b7_u1msSngIsVmZXcXMPdiXbS7aWAN5uCeDlo8nYrhXcgJEl3JJlDmd_M' }}
+                                className="w-full h-full"
+                                resizeMode="contain"
+                            />
+                        </View>
+                        <Text className="text-4xl font-bold tracking-tight mt-6">
+                            <Text className="text-red-600">Easy</Text><Text className="text-slate-800 dark:text-white">lab</Text>
+                        </Text>
+                    </View>
+
+                    {/* Form Container */}
+                    <View className="w-full bg-white dark:bg-slate-900 rounded-[40px] p-8 shadow-2xl border border-slate-100 dark:border-slate-800">
+                        <View>
+                            {/* Email Input */}
+                            <View className="relative mb-8">
+                                <View className="absolute left-4 top-4 z-10">
+                                    <MaterialIcons name="mail" size={24} color="#94a3b8" />
+                                </View>
+                                <TextInput
+                                    className="w-full pl-12 pr-4 py-5 bg-slate-50 dark:bg-slate-800 rounded-2xl text-slate-900 dark:text-white border border-slate-100 dark:border-slate-700"
+                                    placeholder="Email"
+                                    placeholderTextColor="#94a3b8"
+                                    keyboardType="email-address"
+                                    autoCapitalize="none"
+                                    value={email}
+                                    onChangeText={setEmail}
+                                />
+                            </View>
+
+                            {/* Password Input */}
+                            <View className="relative mb-8">
+                                <View className="absolute left-4 top-4 z-10">
+                                    <MaterialIcons name="lock" size={24} color="#94a3b8" />
+                                </View>
+                                <TextInput
+                                    className="w-full pl-12 pr-12 py-5 bg-slate-50 dark:bg-slate-800 rounded-2xl text-slate-900 dark:text-white border border-slate-100 dark:border-slate-700"
+                                    placeholder="Contraseña"
+                                    placeholderTextColor="#94a3b8"
+                                    secureTextEntry={!showPassword}
+                                    value={password}
+                                    onChangeText={setPassword}
+                                />
+                                <TouchableOpacity
+                                    onPress={() => setShowPassword(!showPassword)}
+                                    className="absolute right-4 top-4"
+                                >
+                                    <MaterialIcons
+                                        name={showPassword ? 'visibility' : 'visibility-off'}
+                                        size={24}
+                                        color="#94a3b8"
+                                    />
+                                </TouchableOpacity>
+                            </View>
+
+                            {/* Remember Me */}
+                            <TouchableOpacity
+                                onPress={() => setRememberMe(!rememberMe)}
+                                className="flex-row items-center space-x-3 px-1 mb-4"
+                            >
+                                <View className={`w-6 h-6 border-2 rounded-lg items-center justify-center ${rememberMe ? 'bg-red-600 border-red-600' : 'border-slate-200 dark:border-slate-700'}`}>
+                                    {rememberMe && <MaterialIcons name="check" size={18} color="white" />}
+                                </View>
+                                <Text className="text-sm font-medium text-slate-500 dark:text-slate-400">Recordar cuenta</Text>
+                            </TouchableOpacity>
+
+                            {/* Submit Button */}
+                            <TouchableOpacity
+                                onPress={handleLogin}
+                                className="w-full bg-red-600 py-5 rounded-2xl shadow-xl shadow-red-600/20 active:opacity-90"
+                            >
+                                <Text className="text-center text-white font-bold text-lg">Ingresar</Text>
+                            </TouchableOpacity>
+                        </View>
+
+                        {/* Biometric & Recovery */}
+                        <View className="items-center mt-7">
+                            <TouchableOpacity className="items-center mb-5">
+                                <View className="p-3.5 rounded-3xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 shadow-sm">
+                                    <MaterialIcons name="fingerprint" size={36} color="#475569" />
+                                </View>
+                                <Text className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-3">Acceso Biométrico</Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity onPress={() => router.push('/recover-1')}>
+                                <Text className="text-sm font-semibold text-slate-400 dark:text-slate-500">
+                                    ¿Olvidó su contraseña?
+                                </Text>
+                            </TouchableOpacity>
+                        </View>
+
+                        {/* Footer Contact */}
+                        <View className="mt-5 pt-5 border-t border-slate-50 dark:border-slate-800 items-center">
+                            <TouchableOpacity className="flex-row items-center space-x-2">
+                                <MaterialIcons name="contact-support" size={20} color="#cbd5e1" />
+                                <Text className="text-sm font-bold text-slate-400 uppercase tracking-tighter">Contáctenos</Text>
+                            </TouchableOpacity>
+                        </View>
+                    </View>
+
+                    {/* Register Link */}
+                    <View className="flex-row justify-center mt-10 mb-5">
+                        <Text className="text-slate-500 dark:text-slate-400 font-medium">
+                            ¿Aún no tiene cuenta?
+                        </Text>
+                        <TouchableOpacity onPress={() => router.push('/register-1')}>
+                            <Text className="text-red-600 font-black ml-2 uppercase text-sm">Regístrese</Text>
+                        </TouchableOpacity>
+                    </View>
+                </ScrollView>
+            </KeyboardAvoidingView>
+        </SafeAreaView>
+    );
+};
+
+export default Login;

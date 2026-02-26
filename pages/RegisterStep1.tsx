@@ -1,0 +1,375 @@
+import React, { useState } from 'react';
+import {
+    View,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    ScrollView,
+    KeyboardAvoidingView,
+    Platform,
+    Image,
+    Alert,
+    Modal
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
+import { useAuth } from '../context/AuthContext';
+import { MaterialIcons } from '@expo/vector-icons';
+import DateTimePicker from '@react-native-community/datetimepicker';
+
+const RegisterStep1: React.FC = () => {
+    const router = useRouter();
+    const { registerData, updateRegisterData } = useAuth();
+
+    const [formData, setFormData] = useState({
+        firstName: registerData.firstName || '',
+        lastName: registerData.lastName || '',
+        birthDate: registerData.birthDate || '',
+        gender: registerData.gender || '',
+        email: registerData.email || '',
+        idType: registerData.idType || 'CC',
+        idNumber: registerData.idNumber || '',
+        phone: registerData.phone || '',
+        eps: registerData.eps || ''
+    });
+
+    const [showDatePicker, setShowDatePicker] = useState(false);
+    const [showGenderModal, setShowGenderModal] = useState(false);
+    const [showIdModal, setShowIdModal] = useState(false);
+
+    const validateEmail = (email: string) => {
+        const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return re.test(email);
+    };
+
+    const handleChange = (name: string, value: string) => {
+        setFormData(prev => ({ ...prev, [name]: value }));
+    };
+
+    const handleDateChange = (event: any, selectedDate?: Date) => {
+        setShowDatePicker(Platform.OS === 'ios');
+        if (selectedDate) {
+            const dateStr = selectedDate.toISOString().split('T')[0];
+            handleChange('birthDate', dateStr);
+        }
+    };
+
+    const handleNext = () => {
+        const { firstName, lastName, birthDate, gender, idNumber, phone, eps, email } = formData;
+
+        // Validation mapping for more specific alerts
+        const fieldLabels: { [key: string]: string } = {
+            firstName: "Nombres",
+            lastName: "Apellidos",
+            birthDate: "Fecha de Nacimiento",
+            gender: "Género",
+            idNumber: "Número de Identificación",
+            phone: "Teléfono Móvil",
+            eps: "Entidad de Salud (EPS)",
+            email: "Correo Electrónico"
+        };
+
+        const requiredFields = ['firstName', 'lastName', 'birthDate', 'gender', 'idNumber', 'phone', 'eps', 'email'];
+
+        for (const field of requiredFields) {
+            if (!formData[field as keyof typeof formData]) {
+                Alert.alert("Campo incompleto", `Por favor digita ${fieldLabels[field]}.`);
+                return;
+            }
+        }
+
+        if (!validateEmail(email)) {
+            Alert.alert("Email inválido", "Por favor ingresa un correo electrónico válido.");
+            return;
+        }
+
+        updateRegisterData(formData);
+        router.push('/register-2');
+    };
+
+    const genderOptions = [
+        { label: 'Masculino', value: 'Masculino' },
+        { label: 'Femenino', value: 'Femenino' },
+        { label: 'Otro', value: 'Otro' }
+    ];
+
+    const idTypeOptions = [
+        { label: 'Cédula de Ciudadanía', value: 'CC' },
+        { label: 'Cédula de Extranjería', value: 'CE' },
+        { label: 'Pasaporte', value: 'PP' },
+        { label: 'Registro Civil', value: 'RC' },
+        { label: 'Tarjeta de Identidad', value: 'TI' }
+    ];
+
+    return (
+        <SafeAreaView className="flex-1 bg-white dark:bg-slate-950">
+            <View className="px-6 pt-12 pb-4 border-b border-slate-100 dark:border-slate-800">
+                <View className="flex-row items-center justify-between mb-6">
+                    <TouchableOpacity onPress={() => router.back()} className="p-2">
+                        <MaterialIcons name="arrow-back-ios" size={24} color="#475569" />
+                    </TouchableOpacity>
+                    <View className="items-center">
+                        <Text className="text-lg font-bold text-slate-900 dark:text-white">Crear cuenta</Text>
+                        <Text className="text-xs text-slate-500">Paso 1 de 3</Text>
+                    </View>
+                    <View className="w-10" />
+                </View>
+                <View className="flex-row gap-2 px-2">
+                    <View className="h-1.5 flex-1 bg-red-600 rounded-full" />
+                    <View className="h-1.5 flex-1 bg-slate-100 dark:bg-slate-800 rounded-full" />
+                    <View className="h-1.5 flex-1 bg-slate-100 dark:bg-slate-800 rounded-full" />
+                </View>
+            </View>
+
+            <KeyboardAvoidingView
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                className="flex-1"
+            >
+                <ScrollView
+                    className="flex-1 px-6 pt-8"
+                    contentContainerStyle={{ paddingBottom: 150 }}
+                    showsVerticalScrollIndicator={false}
+                >
+                    <View className="flex-row items-center gap-4 mb-8">
+                        <Image
+                            source={{ uri: 'https://lh3.googleusercontent.com/aida-public/AB6AXuC0zFWij-Iu8zzgxbJVdIo2H8gptA8hv1xT7h5HX0HjsWcHHIAGoHYyxRQN4sTJnYyZvO-hDNKvuPlcuzuVkpr6K-mM6ssGPHGC6Asxvj95jUY89b36jQgxZkCEAAHV_4b4Si52nEIi__lchnt0k8eQAtIij6dKkG6fm_hacp0UTpYJZ4FyUiOsXOYw5y2ZrereaTpI08j_o4YuST5lxcGyKD5kbFy1e9Pq1VzPnG20kCDJw7bfHRMSAgKL8_UBlvVCveAob0ynbVUp' }}
+                            className="w-12 h-12 rounded-xl"
+                        />
+                        <View>
+                            <Text className="text-xl font-bold text-slate-900 dark:text-white">Información Personal</Text>
+                            <Text className="text-sm text-slate-500">Ingresa tus datos básicos.</Text>
+                        </View>
+                    </View>
+
+                    <View className="gap-y-5">
+                        <View>
+                            <Text className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5 ml-1">Nombres</Text>
+                            <View className="relative">
+                                <View className="absolute left-4 top-3.5 z-10"><MaterialIcons name="person" size={20} color="#94a3b8" /></View>
+                                <TextInput
+                                    className="w-full pl-12 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-2xl text-slate-900 dark:text-white border border-slate-100 dark:border-slate-800"
+                                    placeholder="Ej: Juan Camilo"
+                                    value={formData.firstName}
+                                    onChangeText={(val) => handleChange('firstName', val)}
+                                />
+                            </View>
+                        </View>
+
+                        <View>
+                            <Text className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5 ml-1">Apellidos</Text>
+                            <View className="relative">
+                                <View className="absolute left-4 top-3.5 z-10"><MaterialIcons name="badge" size={20} color="#94a3b8" /></View>
+                                <TextInput
+                                    className="w-full pl-12 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-2xl text-slate-900 dark:text-white border border-slate-100 dark:border-slate-800"
+                                    placeholder="Ej: Pérez Rodríguez"
+                                    value={formData.lastName}
+                                    onChangeText={(val) => handleChange('lastName', val)}
+                                />
+                            </View>
+                        </View>
+
+                        <View className="flex-row gap-4">
+                            <View className="flex-1">
+                                <Text className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5 ml-1">Nacimiento</Text>
+                                <TouchableOpacity
+                                    onPress={() => setShowDatePicker(true)}
+                                    className="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 flex-row items-center justify-between"
+                                >
+                                    <Text className={formData.birthDate ? "text-slate-900 dark:text-white" : "text-slate-400"}>
+                                        {formData.birthDate || "YYYY-MM-DD"}
+                                    </Text>
+                                    <MaterialIcons name="calendar-today" size={18} color="#94a3b8" />
+                                </TouchableOpacity>
+                                {showDatePicker && (
+                                    <DateTimePicker
+                                        value={formData.birthDate ? new Date(formData.birthDate) : new Date(2000, 0, 1)}
+                                        mode="date"
+                                        display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                                        onChange={handleDateChange}
+                                        maximumDate={new Date()}
+                                        locale="es-ES"
+                                    />
+                                )}
+                            </View>
+                            <View className="flex-1">
+                                <Text className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5 ml-1">Género</Text>
+                                <TouchableOpacity
+                                    onPress={() => setShowGenderModal(true)}
+                                    className="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 flex-row items-center justify-between"
+                                >
+                                    <Text className={formData.gender ? "text-slate-900 dark:text-white" : "text-slate-400"}>
+                                        {formData.gender || "Seleccionar"}
+                                    </Text>
+                                    <MaterialIcons name="keyboard-arrow-down" size={20} color="#94a3b8" />
+                                </TouchableOpacity>
+                            </View>
+                        </View>
+
+                        <View className="flex-row gap-4">
+                            <View className="flex-1">
+                                <Text className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5 ml-1">Tipo ID</Text>
+                                <TouchableOpacity
+                                    onPress={() => setShowIdModal(true)}
+                                    className="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 flex-row items-center justify-between"
+                                >
+                                    <Text className="text-slate-900 dark:text-white font-medium">{formData.idType}</Text>
+                                    <MaterialIcons name="keyboard-arrow-down" size={20} color="#94a3b8" />
+                                </TouchableOpacity>
+                            </View>
+                            <View className="flex-[1.5]">
+                                <Text className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5 ml-1">Número ID</Text>
+                                <TextInput
+                                    className="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-2xl text-slate-900 dark:text-white border border-slate-100 dark:border-slate-800"
+                                    placeholder="1000000000"
+                                    keyboardType="numeric"
+                                    value={formData.idNumber}
+                                    onChangeText={(val) => handleChange('idNumber', val)}
+                                />
+                            </View>
+                        </View>
+
+                        <View>
+                            <Text className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5 ml-1">Teléfono Móvil</Text>
+                            <View className="relative">
+                                <View className="absolute left-4 top-3.5 z-10"><MaterialIcons name="phone-android" size={20} color="#94a3b8" /></View>
+                                <TextInput
+                                    className="w-full pl-12 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-2xl text-slate-900 dark:text-white border border-slate-100 dark:border-slate-800"
+                                    placeholder="300 000 0000"
+                                    keyboardType="phone-pad"
+                                    value={formData.phone}
+                                    onChangeText={(val) => handleChange('phone', val)}
+                                />
+                            </View>
+                        </View>
+
+                        <View>
+                            <Text className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5 ml-1">Entidad de Salud (EPS)</Text>
+                            <View className="relative">
+                                <View className="absolute left-4 top-3.5 z-10"><MaterialIcons name="health-and-safety" size={20} color="#94a3b8" /></View>
+                                <TextInput
+                                    className="w-full pl-12 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-2xl text-slate-900 dark:text-white border border-slate-100 dark:border-slate-800"
+                                    placeholder="Ej: Sanitas, Sura..."
+                                    value={formData.eps}
+                                    onChangeText={(val) => handleChange('eps', val)}
+                                />
+                            </View>
+                        </View>
+
+                        <View>
+                            <Text className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5 ml-1">Correo Electrónico</Text>
+                            <View className="relative">
+                                <View className="absolute left-4 top-3.5 z-10"><MaterialIcons name="mail-outline" size={20} color="#94a3b8" /></View>
+                                <TextInput
+                                    className="w-full pl-12 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-2xl text-slate-900 dark:text-white border border-slate-100 dark:border-slate-800"
+                                    placeholder="tu@email.com"
+                                    keyboardType="email-address"
+                                    autoCapitalize="none"
+                                    value={formData.email}
+                                    onChangeText={(val) => handleChange('email', val)}
+                                />
+                            </View>
+                        </View>
+                    </View>
+                </ScrollView>
+            </KeyboardAvoidingView>
+
+            {/* Gender Modal */}
+            <Modal
+                visible={showGenderModal}
+                transparent={true}
+                animationType="fade"
+                onRequestClose={() => setShowGenderModal(false)}
+            >
+                <TouchableOpacity
+                    className="flex-1 bg-black/50 items-center justify-center p-6"
+                    activeOpacity={1}
+                    onPress={() => setShowGenderModal(false)}
+                >
+                    <View className="w-full bg-white dark:bg-slate-900 rounded-[32px] p-6 shadow-2xl">
+                        <Text className="text-xl font-bold text-slate-900 dark:text-white mb-6 text-center">Selecciona tu Género</Text>
+                        <View className="gap-y-3">
+                            {genderOptions.map((option) => (
+                                <TouchableOpacity
+                                    key={option.value}
+                                    onPress={() => {
+                                        handleChange('gender', option.value);
+                                        setShowGenderModal(false);
+                                    }}
+                                    className={`w-full p-4 rounded-2xl flex-row items-center justify-between border ${formData.gender === option.value ? 'bg-red-50 border-red-200 dark:bg-red-950/20 dark:border-red-900' : 'bg-slate-50 border-slate-100 dark:bg-slate-800 dark:border-slate-800'}`}
+                                >
+                                    <Text className={`text-base font-semibold ${formData.gender === option.value ? 'text-red-600' : 'text-slate-700 dark:text-slate-300'}`}>
+                                        {option.label}
+                                    </Text>
+                                    {formData.gender === option.value && (
+                                        <MaterialIcons name="check-circle" size={24} color="#dc2626" />
+                                    )}
+                                </TouchableOpacity>
+                            ))}
+                        </View>
+                        <TouchableOpacity
+                            onPress={() => setShowGenderModal(false)}
+                            className="mt-8 py-4 items-center"
+                        >
+                            <Text className="text-slate-500 font-bold uppercase tracking-widest text-xs">Cerrar</Text>
+                        </TouchableOpacity>
+                    </View>
+                </TouchableOpacity>
+            </Modal>
+
+            {/* ID Type Modal */}
+            <Modal
+                visible={showIdModal}
+                transparent={true}
+                animationType="fade"
+                onRequestClose={() => setShowIdModal(false)}
+            >
+                <TouchableOpacity
+                    className="flex-1 bg-black/50 items-center justify-center p-6"
+                    activeOpacity={1}
+                    onPress={() => setShowIdModal(false)}
+                >
+                    <View className="w-full bg-white dark:bg-slate-900 rounded-[32px] p-6 shadow-2xl">
+                        <Text className="text-xl font-bold text-slate-900 dark:text-white mb-6 text-center">Tipo de Documento</Text>
+                        <View className="gap-y-3">
+                            {idTypeOptions.map((option) => (
+                                <TouchableOpacity
+                                    key={option.value}
+                                    onPress={() => {
+                                        handleChange('idType', option.value);
+                                        setShowIdModal(false);
+                                    }}
+                                    className={`w-full p-4 rounded-2xl flex-row items-center justify-between border ${formData.idType === option.value ? 'bg-red-50 border-red-200 dark:bg-red-950/20 dark:border-red-900' : 'bg-slate-50 border-slate-100 dark:bg-slate-800 dark:border-slate-800'}`}
+                                >
+                                    <Text className={`text-base font-semibold ${formData.idType === option.value ? 'text-red-600' : 'text-slate-700 dark:text-slate-300'}`}>
+                                        {option.label}
+                                    </Text>
+                                    {formData.idType === option.value && (
+                                        <MaterialIcons name="check-circle" size={24} color="#dc2626" />
+                                    )}
+                                </TouchableOpacity>
+                            ))}
+                        </View>
+                        <TouchableOpacity
+                            onPress={() => setShowIdModal(false)}
+                            className="mt-8 py-4 items-center"
+                        >
+                            <Text className="text-slate-500 font-bold uppercase tracking-widest text-xs">Cerrar</Text>
+                        </TouchableOpacity>
+                    </View>
+                </TouchableOpacity>
+            </Modal>
+
+            <View className="absolute bottom-0 left-0 right-0 p-6 bg-white/95 dark:bg-slate-950/95 border-t border-slate-100 dark:border-slate-800 pb-10">
+                <TouchableOpacity
+                    onPress={handleNext}
+                    className="w-full bg-red-600 py-4 rounded-2xl flex-row items-center justify-center gap-2 shadow-lg"
+                >
+                    <Text className="text-white font-bold text-lg">Siguiente</Text>
+                    <MaterialIcons name="arrow-forward" size={20} color="white" />
+                </TouchableOpacity>
+            </View>
+        </SafeAreaView>
+    );
+};
+
+export default RegisterStep1;

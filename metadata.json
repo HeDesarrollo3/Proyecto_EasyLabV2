@@ -1,0 +1,7 @@
+{
+  "name": "EasyLab 2.0",
+  "description": "Una aplicación integral para la gestión de servicios de laboratorio clínico, incluyendo historial de exámenes, agendamiento de citas, carnet de donante y guías de preparación.",
+  "requestFramePermissions": [
+    "geolocation"
+  ]
+}
