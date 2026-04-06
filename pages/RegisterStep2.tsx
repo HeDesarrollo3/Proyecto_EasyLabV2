@@ -11,13 +11,15 @@ import {
     FlatList,
     Keyboard,
     Alert,
-    Platform
+    Platform,
+    KeyboardAvoidingView
 } from 'react-native';
 import MapView, { UrlTile, PROVIDER_GOOGLE } from 'react-native-maps';
 import * as Location from 'expo-location';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
 import { MaterialIcons } from '@expo/vector-icons';
+import { MAP_SERVICES } from '../constants/Config';
 
 // Configuración inicial del mapa (Colombia por defecto)
 const INITIAL_REGION = {
@@ -34,6 +36,7 @@ const RegisterStep2: React.FC = () => {
     // Estados para la ubicación y el mapa
     const [region, setRegion] = useState(INITIAL_REGION);
     const [address, setAddress] = useState(registerData.address || '');
+    const [addressDetail, setAddressDetail] = useState(registerData.addressDetail || '');
     const [isLoading, setIsLoading] = useState(false);
     const [isSearching, setIsSearching] = useState(false);
     const [query, setQuery] = useState('');
@@ -103,12 +106,12 @@ const RegisterStep2: React.FC = () => {
     const reverseGeocode = async (lat: number, lon: number) => {
         try {
             const response = await fetch(
-                `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1`,
-                { headers: { 'User-Agent': 'EasyLabApp' } }
+                `${MAP_SERVICES.NOMINATIM_URL}/reverse?format=json&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1`,
+                { headers: { 'User-Agent': MAP_SERVICES.USER_AGENT } }
             );
             const data = await response.json();
             if (data.display_name) {
-                // Limpiamos un poco la dirección para que no sea excesivamente larga
+                // Limpiamos la dirección para la vista (calle, número, barrio)
                 const shortAddress = data.display_name.split(',').slice(0, 3).join(',');
                 setAddress(shortAddress);
             }
@@ -129,7 +132,7 @@ const RegisterStep2: React.FC = () => {
                     const { latitude, longitude } = region;
 
                     // Construcción robusta de la URL para evitar errores 400
-                    let searchUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(text)}&limit=10`;
+                    let searchUrl = `${MAP_SERVICES.PHOTON_URL}/api/?q=${encodeURIComponent(text)}&limit=10`;
 
                     // Solo agregamos coordenadas si son números válidos (evita NaN o undefined)
                     if (typeof latitude === 'number' && typeof longitude === 'number' && !isNaN(latitude) && !isNaN(longitude)) {
@@ -178,6 +181,7 @@ const RegisterStep2: React.FC = () => {
         setRegion(newRegion);
         const name = item.properties?.name || item.properties?.street || "Ubicación seleccionada";
         setAddress(name);
+
         setSearchResults([]);
         setQuery('');
         Keyboard.dismiss();
@@ -195,7 +199,12 @@ const RegisterStep2: React.FC = () => {
             Alert.alert("Atención", "Por favor selecciona una ubicación válida en el mapa.");
             return;
         }
-        await updateRegisterData({ address });
+        await updateRegisterData({
+            address,
+            addressDetail,
+            latitude: region.latitude,
+            longitude: region.longitude
+        });
         router.push('/register-3');
     };
 
@@ -209,7 +218,7 @@ const RegisterStep2: React.FC = () => {
                     <MapView
                         ref={mapRef}
                         style={{ flex: 1 }}
-                        provider={Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined}
+                        provider={PROVIDER_GOOGLE}
                         initialRegion={INITIAL_REGION}
                         onRegionChangeComplete={onRegionChangeComplete}
                         showsPointsOfInterest={false}
@@ -217,7 +226,7 @@ const RegisterStep2: React.FC = () => {
                         pitchEnabled={false}
                     >
                         <UrlTile
-                            urlTemplate="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                            urlTemplate={MAP_SERVICES.TILE_URL_TEMPLATE}
                             maximumZ={19}
                             flipY={false}
                         />
@@ -314,19 +323,37 @@ const RegisterStep2: React.FC = () => {
             </View>
 
             {/* Panel Inferior de Confirmación */}
-            <View className="absolute bottom-0 left-0 right-0 p-6">
+            <KeyboardAvoidingView
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                className="absolute bottom-0 left-0 right-0 p-6"
+            >
                 <View className="bg-white/95 dark:bg-slate-900/95 rounded-[32px] p-6 shadow-2xl border border-slate-100 dark:border-slate-800">
                     <View className="w-12 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full self-center mb-6" />
 
-                    <View className="flex-row items-center gap-4 mb-8">
-                        <View className="w-14 h-14 bg-red-50 dark:bg-red-950/30 rounded-[20px] items-center justify-center">
-                            <MaterialIcons name="home" size={28} color="#dc2626" />
+                    <View className="flex-row items-center gap-4 mb-6">
+                        <View className="w-12 h-12 bg-red-50 dark:bg-red-950/30 rounded-2xl items-center justify-center">
+                            <MaterialIcons name="location-on" size={24} color="#dc2626" />
                         </View>
                         <View className="flex-1">
-                            <Text className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Dirección de Recogida</Text>
-                            <Text className="text-lg font-bold text-slate-900 dark:text-white leading-tight mt-1" numberOfLines={2}>
+                            <Text className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Dirección Detectada</Text>
+                            <Text className="text-sm font-bold text-slate-900 dark:text-white leading-tight mt-1" numberOfLines={1}>
                                 {address || "Mueve el mapa para fijar..."}
                             </Text>
+                        </View>
+                    </View>
+
+                    <View className="mb-6">
+                        <Text className="text-xs font-semibold text-slate-500 mb-1.5 ml-1">Detalles de la Dirección (Apto, Torre, etc.)</Text>
+                        <View className="relative">
+                            <View className="absolute left-4 top-3.5 z-10"><MaterialIcons name="post-add" size={20} color="#94a3b8" /></View>
+                            <TextInput
+                                className="w-full pl-12 pr-4 py-3.5 bg-slate-50 dark:bg-slate-800 rounded-2xl text-slate-900 dark:text-white border border-slate-100 dark:border-slate-800"
+                                placeholder="Ej: Apto 402, Torre B..."
+                                placeholderTextColor="#94a3b8"
+                                maxLength={100}
+                                value={addressDetail}
+                                onChangeText={setAddressDetail}
+                            />
                         </View>
                     </View>
 
@@ -338,7 +365,7 @@ const RegisterStep2: React.FC = () => {
                         <MaterialIcons name="check-circle" size={20} color="white" />
                     </TouchableOpacity>
                 </View>
-            </View>
+            </KeyboardAvoidingView>
         </View>
     );
 };

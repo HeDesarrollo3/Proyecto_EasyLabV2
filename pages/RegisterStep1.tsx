@@ -16,6 +16,7 @@ import { useRouter } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
 import { MaterialIcons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
+import { APP_ASSETS } from '../constants/Config';
 
 const RegisterStep1: React.FC = () => {
     const router = useRouter();
@@ -23,13 +24,16 @@ const RegisterStep1: React.FC = () => {
 
     const [formData, setFormData] = useState({
         firstName: registerData.firstName || '',
+        middleName: registerData.middleName || '',
         lastName: registerData.lastName || '',
+        surName: registerData.surName || '',
         birthDate: registerData.birthDate || '',
         gender: registerData.gender || '',
         email: registerData.email || '',
         idType: registerData.idType || 'CC',
         idNumber: registerData.idNumber || '',
         phone: registerData.phone || '',
+        landline: registerData.landline || '',
         eps: registerData.eps || ''
     });
 
@@ -54,13 +58,25 @@ const RegisterStep1: React.FC = () => {
         }
     };
 
+    const isAllValid = 
+        formData.firstName && 
+        formData.lastName && 
+        formData.birthDate && 
+        formData.gender && 
+        formData.idNumber && 
+        formData.phone && 
+        formData.eps && 
+        validateEmail(formData.email);
+
     const handleNext = () => {
-        const { firstName, lastName, birthDate, gender, idNumber, phone, eps, email } = formData;
+        if (!isAllValid) return;
+
+        const { email } = formData;
 
         // Validation mapping for more specific alerts
         const fieldLabels: { [key: string]: string } = {
-            firstName: "Nombres",
-            lastName: "Apellidos",
+            firstName: "Primer Nombre",
+            lastName: "Primer Apellido",
             birthDate: "Fecha de Nacimiento",
             gender: "Género",
             idNumber: "Número de Identificación",
@@ -73,7 +89,7 @@ const RegisterStep1: React.FC = () => {
 
         for (const field of requiredFields) {
             if (!formData[field as keyof typeof formData]) {
-                Alert.alert("Campo incompleto", `Por favor digita ${fieldLabels[field]}.`);
+                Alert.alert("Campo incompleto", `Por favor digita su ${fieldLabels[field]}.`);
                 return;
             }
         }
@@ -132,40 +148,80 @@ const RegisterStep1: React.FC = () => {
                 >
                     <View className="flex-row items-center gap-4 mb-8">
                         <Image
-                            source={{ uri: 'https://lh3.googleusercontent.com/aida-public/AB6AXuC0zFWij-Iu8zzgxbJVdIo2H8gptA8hv1xT7h5HX0HjsWcHHIAGoHYyxRQN4sTJnYyZvO-hDNKvuPlcuzuVkpr6K-mM6ssGPHGC6Asxvj95jUY89b36jQgxZkCEAAHV_4b4Si52nEIi__lchnt0k8eQAtIij6dKkG6fm_hacp0UTpYJZ4FyUiOsXOYw5y2ZrereaTpI08j_o4YuST5lxcGyKD5kbFy1e9Pq1VzPnG20kCDJw7bfHRMSAgKL8_UBlvVCveAob0ynbVUp' }}
+                            source={APP_ASSETS.LOGO_CIRCULAR}
                             className="w-12 h-12 rounded-xl"
                         />
                         <View>
-                            <Text className="text-xl font-bold text-slate-900 dark:text-white">Información Personal</Text>
-                            <Text className="text-sm text-slate-500">Ingresa tus datos básicos.</Text>
+                            <Text className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-2 border-l-2 border-red-600 pl-2">Datos Personales</Text>
+                            <Text className="text-xl font-bold text-slate-900 dark:text-white">Identidad</Text>
+                            <Text className="text-sm text-slate-500 mt-0.5">Ingresa tus nombres y apellidos tal como aparecen en tu documento.</Text>
                         </View>
                     </View>
 
                     <View className="gap-y-5">
-                        <View>
-                            <Text className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5 ml-1">Nombres</Text>
-                            <View className="relative">
-                                <View className="absolute left-4 top-3.5 z-10"><MaterialIcons name="person" size={20} color="#94a3b8" /></View>
-                                <TextInput
-                                    className="w-full pl-12 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-2xl text-slate-900 dark:text-white border border-slate-100 dark:border-slate-800"
-                                    placeholder="Ej: Juan Camilo"
-                                    value={formData.firstName}
-                                    onChangeText={(val) => handleChange('firstName', val)}
-                                />
+                        <View className="flex-row gap-4">
+                            <View className="flex-1">
+                                <Text className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5 ml-1">Primer Nombre *</Text>
+                                <View className="relative">
+                                    <View className="absolute left-4 top-3.5 z-10"><MaterialIcons name="person" size={20} color="#94a3b8" /></View>
+                                    <TextInput
+                                        className="w-full pl-12 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-2xl text-slate-900 dark:text-white border border-slate-100 dark:border-slate-800"
+                                        value={formData.firstName}
+                                        autoCapitalize="words"
+                                        maxLength={50}
+                                        onChangeText={(val) => handleChange('firstName', val)}
+                                    />
+                                </View>
+                            </View>
+
+                            <View className="flex-1">
+                                <Text className="text-sm font-medium text-slate-400 dark:text-slate-500 mb-1.5 ml-1">Segundo Nombre <Text className="text-[10px]">(Opcional)</Text></Text>
+                                <View className="relative">
+                                    <View className="absolute left-4 top-3.5 z-10"><MaterialIcons name="person-outline" size={20} color="#94a3b8" /></View>
+                                    <TextInput
+                                        className="w-full pl-12 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-2xl text-slate-900 dark:text-white border border-slate-100 dark:border-slate-800"
+                                        value={formData.middleName}
+                                        autoCapitalize="words"
+                                        maxLength={50}
+                                        onChangeText={(val) => handleChange('middleName', val)}
+                                    />
+                                </View>
                             </View>
                         </View>
 
-                        <View>
-                            <Text className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5 ml-1">Apellidos</Text>
-                            <View className="relative">
-                                <View className="absolute left-4 top-3.5 z-10"><MaterialIcons name="badge" size={20} color="#94a3b8" /></View>
-                                <TextInput
-                                    className="w-full pl-12 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-2xl text-slate-900 dark:text-white border border-slate-100 dark:border-slate-800"
-                                    placeholder="Ej: Pérez Rodríguez"
-                                    value={formData.lastName}
-                                    onChangeText={(val) => handleChange('lastName', val)}
-                                />
+                        <View className="flex-row gap-4 mb-2">
+                            <View className="flex-1">
+                                <Text className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5 ml-1">Primer Apellido *</Text>
+                                <View className="relative">
+                                    <View className="absolute left-4 top-3.5 z-10"><MaterialIcons name="badge" size={20} color="#94a3b8" /></View>
+                                    <TextInput
+                                        className="w-full pl-12 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-2xl text-slate-900 dark:text-white border border-slate-100 dark:border-slate-800"
+                                        value={formData.lastName}
+                                        autoCapitalize="words"
+                                        maxLength={50}
+                                        onChangeText={(val) => handleChange('lastName', val)}
+                                    />
+                                </View>
                             </View>
+
+                            <View className="flex-1">
+                                <Text className="text-sm font-medium text-slate-400 dark:text-slate-500 mb-1.5 ml-1">Segundo Apellido <Text className="text-[10px]">(Opcional)</Text></Text>
+                                <View className="relative">
+                                    <View className="absolute left-4 top-3.5 z-10"><MaterialIcons name="badge" size={20} color="#cbd5e1" /></View>
+                                    <TextInput
+                                        className="w-full pl-12 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-2xl text-slate-900 dark:text-white border border-slate-100 dark:border-slate-800"
+                                        value={formData.surName}
+                                        autoCapitalize="words"
+                                        maxLength={50}
+                                        onChangeText={(val) => handleChange('surName', val)}
+                                    />
+                                </View>
+                            </View>
+                        </View>
+
+                        <View className="mt-4 pt-6 border-t border-slate-100 dark:border-slate-800/50">
+                            <Text className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-2 border-l-2 border-red-600 pl-2">Documentos de Identidad</Text>
+                            <Text className="text-xl font-bold text-slate-900 dark:text-white">Identificación</Text>
                         </View>
 
                         <View className="flex-row gap-4">
@@ -216,28 +272,50 @@ const RegisterStep1: React.FC = () => {
                                     <MaterialIcons name="keyboard-arrow-down" size={20} color="#94a3b8" />
                                 </TouchableOpacity>
                             </View>
-                            <View className="flex-[1.5]">
-                                <Text className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5 ml-1">Número ID</Text>
+                             <View className="flex-[1.5]">
+                                <Text className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5 ml-1">Número ID *</Text>
                                 <TextInput
                                     className="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-2xl text-slate-900 dark:text-white border border-slate-100 dark:border-slate-800"
                                     placeholder="1000000000"
                                     keyboardType="numeric"
+                                    maxLength={20}
                                     value={formData.idNumber}
                                     onChangeText={(val) => handleChange('idNumber', val)}
                                 />
                             </View>
                         </View>
 
+                        <View className="mt-4 pt-6 border-t border-slate-100 dark:border-slate-800/50">
+                            <Text className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-2 border-l-2 border-red-600 pl-2">Contacto y Salud</Text>
+                            <Text className="text-xl font-bold text-slate-900 dark:text-white">Comunicación</Text>
+                        </View>
+
                         <View>
-                            <Text className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5 ml-1">Teléfono Móvil</Text>
+                            <Text className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5 ml-1">Teléfono Móvil *</Text>
                             <View className="relative">
                                 <View className="absolute left-4 top-3.5 z-10"><MaterialIcons name="phone-android" size={20} color="#94a3b8" /></View>
                                 <TextInput
                                     className="w-full pl-12 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-2xl text-slate-900 dark:text-white border border-slate-100 dark:border-slate-800"
                                     placeholder="300 000 0000"
                                     keyboardType="phone-pad"
+                                    maxLength={15}
                                     value={formData.phone}
                                     onChangeText={(val) => handleChange('phone', val)}
+                                />
+                            </View>
+                        </View>
+
+                        <View>
+                            <Text className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5 ml-1">Teléfono Fijo (Opcional)</Text>
+                            <View className="relative">
+                                <View className="absolute left-4 top-3.5 z-10"><MaterialIcons name="local-phone" size={20} color="#94a3b8" /></View>
+                                <TextInput
+                                    className="w-full pl-12 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-2xl text-slate-900 dark:text-white border border-slate-100 dark:border-slate-800"
+                                    placeholder="031 000 0000"
+                                    keyboardType="phone-pad"
+                                    maxLength={15}
+                                    value={formData.landline}
+                                    onChangeText={(val) => handleChange('landline', val)}
                                 />
                             </View>
                         </View>
@@ -249,6 +327,7 @@ const RegisterStep1: React.FC = () => {
                                 <TextInput
                                     className="w-full pl-12 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-2xl text-slate-900 dark:text-white border border-slate-100 dark:border-slate-800"
                                     placeholder="Ej: Sanitas, Sura..."
+                                    maxLength={100}
                                     value={formData.eps}
                                     onChangeText={(val) => handleChange('eps', val)}
                                 />
@@ -256,18 +335,22 @@ const RegisterStep1: React.FC = () => {
                         </View>
 
                         <View>
-                            <Text className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5 ml-1">Correo Electrónico</Text>
+                            <Text className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5 ml-1">Correo Electrónico *</Text>
                             <View className="relative">
                                 <View className="absolute left-4 top-3.5 z-10"><MaterialIcons name="mail-outline" size={20} color="#94a3b8" /></View>
                                 <TextInput
-                                    className="w-full pl-12 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-2xl text-slate-900 dark:text-white border border-slate-100 dark:border-slate-800"
+                                    className={`w-full pl-12 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-2xl text-slate-900 dark:text-white border ${formData.email && !validateEmail(formData.email) ? 'border-red-400' : 'border-slate-100 dark:border-slate-800'}`}
                                     placeholder="tu@email.com"
                                     keyboardType="email-address"
                                     autoCapitalize="none"
+                                    maxLength={100}
                                     value={formData.email}
                                     onChangeText={(val) => handleChange('email', val)}
                                 />
                             </View>
+                            {formData.email && !validateEmail(formData.email) && (
+                                <Text className="text-[10px] text-red-500 mt-1 ml-2 font-medium">Por favor ingresa un email válido</Text>
+                            )}
                         </View>
                     </View>
                 </ScrollView>
@@ -362,7 +445,8 @@ const RegisterStep1: React.FC = () => {
             <View className="absolute bottom-0 left-0 right-0 p-6 bg-white/95 dark:bg-slate-950/95 border-t border-slate-100 dark:border-slate-800 pb-10">
                 <TouchableOpacity
                     onPress={handleNext}
-                    className="w-full bg-red-600 py-4 rounded-2xl flex-row items-center justify-center gap-2 shadow-lg"
+                    disabled={!isAllValid}
+                    className={`w-full py-4 rounded-2xl flex-row items-center justify-center gap-2 shadow-lg ${isAllValid ? 'bg-red-600' : 'bg-slate-300 dark:bg-slate-800 opacity-50'}`}
                 >
                     <Text className="text-white font-bold text-lg">Siguiente</Text>
                     <MaterialIcons name="arrow-forward" size={20} color="white" />

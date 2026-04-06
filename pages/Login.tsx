@@ -14,10 +14,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
 import { MaterialIcons } from '@expo/vector-icons';
+import { APP_ASSETS } from '../constants/Config';
 
 const Login: React.FC = () => {
     const router = useRouter();
-    const { login } = useAuth();
+    const { login, resetRegisterData } = useAuth();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
@@ -29,12 +30,27 @@ const Login: React.FC = () => {
             return;
         }
 
-        const success = await login(email, password);
-        if (success) {
+        const result = await login(email, password);
+        if (result.success) {
             router.push('/home');
+        } else if (result.message === 'UNVERIFIED') {
+            Alert.alert(
+                "Cuenta no verificada",
+                "Tu correo electrónico aún no ha sido validado. Te redirigiremos para que ingreses tu código.",
+                [{ text: "Validar ahora", onPress: () => router.push(`/verify-email?id=${result.identification}` as any) }]
+            );
         } else {
-            Alert.alert("Error", "Usuario o contraseña inválidos");
+            Alert.alert("Error", result.message || "Usuario o contraseña inválidos");
         }
+    };
+
+    /**
+     * Limpia los datos de registro previos y navega al paso 1
+     * para asegurar que el usuario comience con el formulario vacío.
+     */
+    const handleGoToRegister = () => {
+        resetRegisterData();
+        router.push('/register-1');
     };
 
     return (
@@ -51,7 +67,7 @@ const Login: React.FC = () => {
                     <View className="items-center mt-8 mb-8">
                         <View className="w-28 h-28 bg-white rounded-3xl items-center justify-center shadow-2xl overflow-hidden p-2">
                             <Image
-                                source={{ uri: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAXpBsqVbHHdc5hhUC8khkJ37dAAZRcreSQwbF5MoslsfNp-War_h8AoI1rRou7ky8QQ874izcxDQrXbQVr6KOIeLlV3ZaaplfBPi6ilze9Du7IJmtlohbPPt7I3M-CHV4GxU5fhdRGLNzwllpf0CYvPrTIY5tRNNRVDUlNsuyipYfevUyLFORoOiskOeIimZvX8Asxpi73BMmg9VI5S24b7_u1msSngIsVmZXcXMPdiXbS7aWAN5uCeDlo8nYrhXcgJEl3JJlDmd_M' }}
+                                source={APP_ASSETS.LOGO_CIRCULAR}
                                 className="w-full h-full"
                                 resizeMode="contain"
                             />
@@ -150,16 +166,17 @@ const Login: React.FC = () => {
                         </View>
                     </View>
 
-                    {/* Register Link */}
-                    <View className="flex-row justify-center mt-10 mb-5">
-                        <Text className="text-slate-500 dark:text-slate-400 font-medium">
-                            ¿Aún no tiene cuenta?
-                        </Text>
-                        <TouchableOpacity onPress={() => router.push('/register-1')}>
-                            <Text className="text-red-600 font-black ml-2 uppercase text-sm">Regístrese</Text>
-                        </TouchableOpacity>
-                    </View>
                 </ScrollView>
+
+                {/* Register Link (Sticky Footer) */}
+                <View className="flex-row justify-center py-6 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
+                    <Text className="text-slate-500 dark:text-slate-400 font-medium">
+                        ¿Aún no tiene cuenta?
+                    </Text>
+                    <TouchableOpacity onPress={handleGoToRegister}>
+                        <Text className="text-red-600 font-black ml-2 uppercase text-sm">Regístrese</Text>
+                    </TouchableOpacity>
+                </View>
             </KeyboardAvoidingView>
         </SafeAreaView>
     );

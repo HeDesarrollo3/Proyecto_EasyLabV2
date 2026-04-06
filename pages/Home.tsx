@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
 import { MaterialIcons } from '@expo/vector-icons';
+import { APP_ASSETS } from '../constants/Config';
 
 const { width } = Dimensions.get('window');
 
@@ -24,12 +25,12 @@ const Home: React.FC = () => {
         {
             title: 'Check-up Familiar 20% OFF',
             tag: 'Oferta Especial',
-            image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuArUZC5eiqfmgTmfiNaAiRqgfBscBjGohR3E9CL40z-JqXmtBPJ9-nQnhLZV9h3up2p6lqpCy-aGcBsWRNRzECumMn4jhAth5-b1LmqVe1N2PnJXQhxgqRhQuu5z7QCLlNul1gqylobMaJ6vNdlNVT7w7BvWM-UCthXeY0DI_EZ-XBz8phY-QgY48r4d1V5M0Iixf2YXrbd3TxZjLrpGLCKxlVAgpg6La_ElQEgOnaJRs0582vrdrLO2n3ZFB3GmTtTw41BrcNQJf8b',
+            image: APP_ASSETS.BANNER_CHECKUP,
         },
         {
             title: 'Donación de Sangre: Salva 3 Vidas',
             tag: 'Campaña Social',
-            image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBJT5l21AqoWvDeKAsGwnI_me2aUZqfo3vDMNKX6vpWrvq09FEtXNmbJuzT7Q_326Ul1P0yaVMqsOV83Zyore3XRFbzdtbFDnRsckGkisxAxl-IiRE0ox7CmrxwI87hvGxJpsbOxWX5rIu8zJ3PVklet9d14M3DyTGUZa51bVnBUYwK8s-yx1BVbzyP8e6TGgz4haUINAirDZUhkNg6u0lzAJ1x0nl3rj9wa_-qAkJeu77BZLixF6X7nZNaJRJEGXyshksDNPjMoqfk',
+            image: APP_ASSETS.BANNER_DONATION,
         }
     ];
 
@@ -77,7 +78,7 @@ const Home: React.FC = () => {
                 <View className="flex-row items-center gap-3">
                     <View className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 items-center justify-center overflow-hidden">
                         <Image
-                            source={{ uri: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBrKoZzvb_cF2p7uCjJwSCeGG-mAHgDhOUOm9oTaSchE-n6v5XaKdN3-eIEwzdmJsSl-AZkc8c-Xqwpm1UzBwSeGUfvUiY7xjTgjf9siyMi0PljrYkw0D6l-fPCPiy4BJntwe4E8qTRgt8zNM-FtbSkvRU3PiddNRI7xu54jm7JQ_AUhGZNzTjgIUauA6O8LGSqATT0AZ-AOqioJeNrui9LR8MNyaDjgZZojXHlGCZYPq92r-g9dja_epze9uudW3Ias61tpz9qCNsm' }}
+                            source={APP_ASSETS.LOGO_CIRCULAR}
                             className="w-7 h-7"
                             resizeMode="contain"
                         />

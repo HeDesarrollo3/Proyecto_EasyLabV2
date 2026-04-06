@@ -22,19 +22,53 @@ const RegisterStep3: React.FC = () => {
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
 
-    const handleSubmit = async () => {
-        if (password !== confirmPassword) {
-            Alert.alert("Error", "Las contraseñas no coinciden");
-            return;
-        }
+    /**
+     * Calcula el estado de cumplimiento de los requisitos de la contraseña
+     * basándose en expresiones regulares y comparaciones simples.
+     */
+    const getValidationState = () => {
+        return {
+            minLength: password.length >= 8,
+            hasUpper: /[A-Z]/.test(password),
+            hasNumberOrSpecial: /[0-9!@#$%^&*]/.test(password),
+            matches: password === confirmPassword && password.length > 0
+        };
+    };
 
-        const success = await register({ password });
-        if (success) {
-            router.push('/register-success');
+    const validation = getValidationState();
+    const isAllValid = validation.minLength && validation.hasUpper && validation.hasNumberOrSpecial && validation.matches;
+
+    /**
+     * Procesa el registro final enviando la contraseña al contexto
+     * solo si todas las validaciones previas son correctas.
+     */
+    const handleSubmit = async () => {
+        if (!isAllValid) return;
+
+        const result = await register({ password });
+        if (result.success) {
+            router.push('/verify-email' as any);
         } else {
-            Alert.alert("Error", "Error al registrar: El usuario ya existe o faltan datos.");
+            Alert.alert("Error", result.message || "Error al registrar el usuario");
         }
     };
+
+    /**
+     * Componente visual para cada item de la lista de requisitos.
+     * Cambia de color e icono dinámicamente según el estado 'isValid'.
+     */
+    const ValidationItem = ({ label, isValid }: { label: string, isValid: boolean }) => (
+        <View className="flex-row items-center gap-3 py-1">
+            <MaterialIcons
+                name={isValid ? "check-circle" : "radio-button-unchecked"}
+                size={20}
+                color={isValid ? "#10b981" : "#cbd5e1"}
+            />
+            <Text className={`text-sm ${isValid ? "text-slate-900 dark:text-white font-medium" : "text-slate-400"}`}>
+                {label}
+            </Text>
+        </View>
+    );
 
     return (
         <SafeAreaView className="flex-1 bg-white dark:bg-slate-950">
@@ -99,9 +133,18 @@ const RegisterStep3: React.FC = () => {
                                 </View>
                             </View>
 
+                            {/* Checklist de Requisitos */}
+                            <View className="bg-slate-50 dark:bg-slate-800/50 p-5 rounded-3xl border border-slate-100 dark:border-slate-800">
+                                <ValidationItem label="Mínimo 8 caracteres" isValid={validation.minLength} />
+                                <ValidationItem label="Al menos una letra mayúscula" isValid={validation.hasUpper} />
+                                <ValidationItem label="Al menos un número o símbolo" isValid={validation.hasNumberOrSpecial} />
+                                <ValidationItem label="Las contraseñas coinciden" isValid={validation.matches} />
+                            </View>
+
                             <TouchableOpacity
                                 onPress={handleSubmit}
-                                className="w-full bg-red-600 py-4 rounded-2xl flex-row items-center justify-center gap-2 shadow-lg mt-4"
+                                disabled={!isAllValid}
+                                className={`w-full py-4 rounded-2xl flex-row items-center justify-center gap-2 shadow-lg mt-2 ${isAllValid ? 'bg-red-600' : 'bg-slate-300 dark:bg-slate-700 opacity-50'}`}
                             >
                                 <Text className="text-white font-bold text-lg">Guardar y Finalizar</Text>
                                 <MaterialIcons name="check-circle" size={20} color="white" />

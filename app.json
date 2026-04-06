@@ -12,6 +12,9 @@
       "supportsTablet": true,
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Necesitamos tu ubicación para que el personal de salud llegue a tu dirección de recogida."
+      },
+      "config": {
+        "googleMapsApiKey": "AIzaSyDahi4WjIIT9XlIh4g9eqWnYxSFecl8O8o"
       }
     },
     "android": {
