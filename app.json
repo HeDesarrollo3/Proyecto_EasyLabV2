@@ -11,7 +11,8 @@
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Necesitamos tu ubicación para que el personal de salud llegue a tu dirección de recogida."
+        "NSLocationWhenInUseUsageDescription": "Necesitamos tu ubicación para que el personal de salud llegue a tu dirección de recogida.",
+        "NSFaceIDUsageDescription": "Usa FaceID para ingresar de forma segura y rápida a tu cuenta."
       },
       "config": {
         "googleMapsApiKey": "AIzaSyDahi4WjIIT9XlIh4g9eqWnYxSFecl8O8o"

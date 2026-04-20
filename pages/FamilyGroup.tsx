@@ -101,14 +101,14 @@ const FamilyGroup: React.FC = () => {
                             </View>
                             <View className="flex-row items-center gap-3">
                                 <TouchableOpacity
-                                    onPress={() => router.push(`/edit-family/${member.id}`)}
+                                    onPress={() => router.push(`/edit-family/${String(member.id)}`)}
                                     className="w-10 h-10 items-center justify-center rounded-xl bg-slate-50 dark:bg-slate-800"
                                 >
                                     <MaterialIcons name="edit" size={20} color="#94a3b8" />
                                 </TouchableOpacity>
                                 {!member.isOwner && (
                                     <TouchableOpacity
-                                        onPress={() => handleDelete(member.id, member.name)}
+                                        onPress={() => handleDelete(String(member.id), member.name)}
                                         className="w-10 h-10 items-center justify-center rounded-xl bg-red-50 dark:bg-red-900/20"
                                     >
                                         <MaterialIcons name="delete-outline" size={22} color="#ef4444" />

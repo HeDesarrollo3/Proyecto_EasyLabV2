@@ -20,10 +20,11 @@ import { APP_ASSETS } from '../constants/Config';
 const VerifyEmail: React.FC = () => {
     const router = useRouter();
     const { id } = useLocalSearchParams<{ id?: string }>(); // Para cuando viene de Login
-    const { registerData, verifyEmail } = useAuth();
+    const { registerData, verifyEmail, forgotPassword } = useAuth();
     
-    // El ID puede venir de los datos de registro actuales o de un parámetro de URL (Login)
-    const identification = id || registerData.idNumber;
+    // El ID numérico puede venir por URL (desde Login) o desde el estado de registro
+    const patientIdStr = id || String(registerData.patientId || '');
+    const finalPatientId = patientIdStr ? Number(patientIdStr) : null;
     const email = registerData.email || "tu correo";
 
     const [code, setCode] = useState(['', '', '', '', '', '']);
@@ -61,20 +62,22 @@ const VerifyEmail: React.FC = () => {
     };
 
     const handleVerify = async () => {
+        if (isLoading) return;
+
         const fullCode = code.join('');
         if (fullCode.length < 6) {
             Alert.alert("Código incompleto", "Por favor ingresa los 6 dígitos enviados a tu correo.");
             return;
         }
 
-        if (!identification) {
+        if (!finalPatientId) {
             Alert.alert("Error de sesión", "No pudimos identificar tu cuenta. Por favor intenta iniciar sesión de nuevo.");
             router.replace('/login');
             return;
         }
 
         setIsLoading(true);
-        const result = await verifyEmail(identification, fullCode);
+        const result = await verifyEmail(finalPatientId, fullCode);
         setIsLoading(false);
 
         if (result.success) {
@@ -84,15 +87,37 @@ const VerifyEmail: React.FC = () => {
                 [{ text: "OK", onPress: () => router.replace('/login') }]
             );
         } else {
-            Alert.alert("Código Inválido", result.message || "El código ingresado no es correcto.");
+            // Manejo de intentos agotados
+            if (result.message?.toLowerCase().includes("demasiados") || result.message?.toLowerCase().includes("solicita un nuevo")) {
+                setCode(['', '', '', '', '', '']);
+                Alert.alert("Código Bloqueado", result.message, [
+                    { text: "Solicitar Nuevo", onPress: handleResend }
+                ]);
+            } else {
+                Alert.alert("Verificación Fallida", result.message || "El código ingresado no es correcto.");
+            }
         }
     };
 
-    const handleResend = () => {
-        if (timer > 0) return;
-        setTimer(60);
-        Alert.alert("Código Reenviado", "Hemos enviado un nuevo código a tu correo electrónico.");
-        // Nota: Aquí se llamaría al endpoint de reenviar si existiera.
+    const handleResend = async () => {
+        if (timer > 0 || isLoading) return;
+
+        // Si tenemos el email disponible lo usamos para reenviar
+        if (registerData.email) {
+            setIsLoading(true);
+            // Reutilizamos forgotPassword ya que internamente genera y envía un OTP
+            // O podrías tener un endpoint específico si el API lo permite
+            await forgotPassword(registerData.email);
+            setIsLoading(false);
+            
+            setTimer(60);
+            setCode(['', '', '', '', '', '']);
+            inputRefs.current[0]?.focus();
+            Alert.alert("Código Reenviado", "Hemos enviado un nuevo código a tu correo electrónico.");
+        } else {
+            Alert.alert("Error", "No pudimos encontrar tu correo. Por favor intenta registrarte de nuevo.");
+            router.replace('/register-1');
+        }
     };
 
     return (
@@ -136,7 +161,10 @@ const VerifyEmail: React.FC = () => {
                             className={`w-full py-5 rounded-2xl flex-row items-center justify-center gap-2 shadow-xl ${isLoading ? 'bg-red-400' : 'bg-red-600'}`}
                         >
                             {isLoading ? (
-                                <ActivityIndicator color="white" />
+                                <>
+                                    <Text className="text-white font-bold text-lg">Verificando...</Text>
+                                    <ActivityIndicator color="white" />
+                                </>
                             ) : (
                                 <>
                                     <Text className="text-white font-bold text-lg">Validar Identidad</Text>

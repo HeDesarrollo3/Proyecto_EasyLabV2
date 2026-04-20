@@ -24,8 +24,8 @@ const EditFamilyMember: React.FC = () => {
         lastName: '',
         birthDate: '',
         gender: '',
-        idType: '',
-        idNumber: '',
+        identificationType: '',
+        identification: '',
         relationship: '',
         phone: '',
         eps: '',
@@ -45,8 +45,8 @@ const EditFamilyMember: React.FC = () => {
                     lastName: user.lastName,
                     birthDate: user.birthDate,
                     gender: user.gender,
-                    idType: user.idType,
-                    idNumber: user.idNumber,
+                    identificationType: user.identificationType,
+                    identification: user.identification,
                     relationship: 'Titular',
                     phone: user.phone,
                     eps: user.eps,
@@ -62,8 +62,8 @@ const EditFamilyMember: React.FC = () => {
                         lastName: member.lastName,
                         birthDate: member.birthDate,
                         gender: member.gender,
-                        idType: member.idType,
-                        idNumber: member.idNumber,
+                        identificationType: member.identificationType,
+                        identification: member.identification,
                         relationship: (member as FamilyMember).relationship || 'Familiar',
                         phone: member.phone,
                         eps: member.eps,
@@ -114,7 +114,7 @@ const EditFamilyMember: React.FC = () => {
                         <View className="mt-4 items-center">
                             <Text className="text-[10px] font-black text-blue-600 uppercase tracking-widest mb-1">Familiar Registrado</Text>
                             <Text className="text-2xl font-black text-slate-900 dark:text-white text-center">{formData.firstName} {formData.lastName}</Text>
-                            <Text className="text-sm font-bold text-slate-400 mt-2">{formData.relationship} • ID: {formData.idNumber}</Text>
+                            <Text className="text-sm font-bold text-slate-400 mt-2">{formData.relationship} • ID: {formData.identification}</Text>
                         </View>
                     </View>
 
@@ -143,7 +143,7 @@ const EditFamilyMember: React.FC = () => {
                                 <View>
                                     <Text className="text-[10px] font-bold text-slate-400 uppercase mb-1.5 ml-1">Documento</Text>
                                     <View className="h-10 bg-white dark:bg-slate-950 px-4 items-center flex-row rounded-xl border border-slate-100 dark:border-slate-800">
-                                        <Text className="text-slate-500 text-sm font-medium">{formData.idType} {formData.idNumber}</Text>
+                                        <Text className="text-slate-500 text-sm font-medium">{formData.identificationType} {formData.identification}</Text>
                                     </View>
                                 </View>
                             </View>

@@ -32,7 +32,7 @@ const NewOrderStep1: React.FC = () => {
             const selectedMember = familyMembers.find(m => m.id === selectedFamilyId);
             if (selectedMember) {
                 patientName = `${selectedMember.firstName} ${selectedMember.lastName}`;
-                patientId = selectedMember.id;
+                patientId = String(selectedMember.id);
             }
         }
 
@@ -115,7 +115,7 @@ const NewOrderStep1: React.FC = () => {
                                 {familyMembers.map((member) => (
                                     <TouchableOpacity
                                         key={member.id}
-                                        onPress={() => setSelectedFamilyId(member.id)}
+                                        onPress={() => setSelectedFamilyId(String(member.id))}
                                         className={`flex-row items-center gap-4 p-4 rounded-2xl border-2 ${selectedFamilyId === member.id ? 'border-red-600 bg-white dark:bg-slate-800 shadow-md' : 'border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50'}`}
                                     >
                                         <View className={`w-12 h-12 rounded-xl items-center justify-center ${selectedFamilyId === member.id ? 'bg-red-600/10' : 'bg-white dark:bg-slate-700'}`}>

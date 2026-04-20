@@ -9,11 +9,13 @@ import {
     Alert,
     KeyboardAvoidingView,
     Platform,
-    ScrollView
+    ScrollView,
+    ActivityIndicator
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
 import { MaterialIcons } from '@expo/vector-icons';
+import { APP_ASSETS } from '../constants/Config';
 
 const RegisterStep3: React.FC = () => {
     const router = useRouter();
@@ -21,6 +23,7 @@ const RegisterStep3: React.FC = () => {
     const [showPass, setShowPass] = useState(false);
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
 
     /**
      * Calcula el estado de cumplimiento de los requisitos de la contraseña
@@ -43,9 +46,12 @@ const RegisterStep3: React.FC = () => {
      * solo si todas las validaciones previas son correctas.
      */
     const handleSubmit = async () => {
-        if (!isAllValid) return;
+        if (!isAllValid || isLoading) return;
 
+        setIsLoading(true);
         const result = await register({ password });
+        setIsLoading(false);
+
         if (result.success) {
             router.push('/verify-email' as any);
         } else {
@@ -77,13 +83,17 @@ const RegisterStep3: React.FC = () => {
                 className="flex-1"
             >
                 <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 24, justifyContent: 'center' }}>
-                    <View className="items-center mb-10">
-                        <Image
-                            source={{ uri: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCL7LC2NpTpe6NEaw9pnbbSydNtTFHdY2psxlz-mZlNLUt4yt8U5WggyasFuIeZSk13jMP2sI-ngWRCRUEJs-3LaZl3qQw8qq2AlZVzum10XNtCL73YerqIxzpBV7F2uLv1MYiepSDbzUkqfvVDjj5zy27jDYJOyO_8Gbx4iM1ZheVBynb0RBln-UyDIHLLklf6Veh8mcAh9SW1i2RLVPR4woy1N4t_EgRfqc6WD1y3Z4iHzVkH_XTLKcmjViD8pcqE2JQEDMPk2Ftl' }}
-                            className="w-20 h-20 rounded-3xl shadow-sm mb-4"
-                            resizeMode="contain"
-                        />
-                        <Text className="text-3xl font-bold text-red-600">EasyLab</Text>
+                    <View className="items-center mt-8 gap-y-2">
+                        <View className="w-24 h-24 bg-white rounded-3xl items-center justify-center shadow-2xl overflow-hidden p-2">
+                            <Image
+                                source={APP_ASSETS.LOGO_CIRCULAR}
+                                className="w-full h-full"
+                                resizeMode="contain"
+                            />
+                        </View>
+                        <Text className="text-4xl font-bold tracking-tight">
+                            <Text className="text-red-600">Easy</Text><Text className="text-slate-800 dark:text-white">lab</Text>
+                        </Text>
                     </View>
 
                     <View className="bg-white dark:bg-slate-900 rounded-[40px] p-8 shadow-2xl border border-slate-100 dark:border-slate-800">
@@ -143,11 +153,17 @@ const RegisterStep3: React.FC = () => {
 
                             <TouchableOpacity
                                 onPress={handleSubmit}
-                                disabled={!isAllValid}
-                                className={`w-full py-4 rounded-2xl flex-row items-center justify-center gap-2 shadow-lg mt-2 ${isAllValid ? 'bg-red-600' : 'bg-slate-300 dark:bg-slate-700 opacity-50'}`}
+                                disabled={!isAllValid || isLoading}
+                                className={`w-full py-4 rounded-2xl flex-row items-center justify-center gap-2 shadow-lg mt-2 ${!isAllValid || isLoading ? 'bg-slate-300 dark:bg-slate-700 opacity-50' : 'bg-red-600'}`}
                             >
-                                <Text className="text-white font-bold text-lg">Guardar y Finalizar</Text>
-                                <MaterialIcons name="check-circle" size={20} color="white" />
+                                <Text className="text-white font-bold text-lg">
+                                    {isLoading ? 'Procesando...' : 'Guardar y Finalizar'}
+                                </Text>
+                                {isLoading ? (
+                                    <ActivityIndicator color="white" size="small" />
+                                ) : (
+                                    <MaterialIcons name="check-circle" size={20} color="white" />
+                                )}
                             </TouchableOpacity>
                         </View>
                     </View>

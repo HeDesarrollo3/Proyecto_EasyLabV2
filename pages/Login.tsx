@@ -8,7 +8,8 @@ import {
     KeyboardAvoidingView,
     Platform,
     ScrollView,
-    Alert
+    Alert,
+    ActivityIndicator
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -18,21 +19,57 @@ import { APP_ASSETS } from '../constants/Config';
 
 const Login: React.FC = () => {
     const router = useRouter();
-    const { login, resetRegisterData } = useAuth();
+    const { 
+        login, 
+        resetRegisterData, 
+        isBiometricSupported, 
+        isBiometricEnabled, 
+        enableBiometrics, 
+        loginWithBiometrics 
+    } = useAuth();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [rememberMe, setRememberMe] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
 
     const handleLogin = async () => {
-        if (!email || !password) {
-            Alert.alert("Error", "Por favor completa todos los campos");
+        if (!email || !password || isLoading) {
+            if (!isLoading && (!email || !password)) {
+                Alert.alert("Error", "Por favor completa todos los campos");
+            }
             return;
         }
-
+    
+        setIsLoading(true);
         const result = await login(email, password);
+        setIsLoading(false);
+    
         if (result.success) {
-            router.push('/home');
+            // --- NUEVO: INVITAR A BIOMETRÍA ---
+            if (isBiometricSupported && !isBiometricEnabled) {
+                Alert.alert(
+                    "¿Activar Biometría?",
+                    "Hemos detectado que tu dispositivo soporta huella/FaceID. ¿Deseas activarlo para futuros ingresos?",
+                    [
+                        { text: "Ahora no", onPress: () => router.push('/home') },
+                        { 
+                            text: "Sí, activar", 
+                            onPress: async () => {
+                                const bioResult = await enableBiometrics(email, password);
+                                if (bioResult.success) {
+                                    Alert.alert("Éxito", "Acceso rápido activado correctamente.");
+                                } else {
+                                    Alert.alert("Aviso", "No se pudo activar la biometría. Podrás hacerlo más tarde desde tu perfil.");
+                                }
+                                router.push('/home');
+                            } 
+                        }
+                    ]
+                );
+            } else {
+                router.push('/home');
+            }
         } else if (result.message === 'UNVERIFIED') {
             Alert.alert(
                 "Cuenta no verificada",
@@ -51,6 +88,27 @@ const Login: React.FC = () => {
     const handleGoToRegister = () => {
         resetRegisterData();
         router.push('/register-1');
+    };
+
+    const handleBiometricLogin = async () => {
+        if (!isBiometricSupported) {
+            Alert.alert("No soportado", "Tu dispositivo no cuenta con biometría configurada.");
+            return;
+        }
+        if (!isBiometricEnabled) {
+            Alert.alert("No activado", "Primero debes ingresar con tu contraseña una vez para activar esta función.");
+            return;
+        }
+
+        setIsLoading(true);
+        const result = await loginWithBiometrics();
+        setIsLoading(false);
+
+        if (result.success) {
+            router.push('/home');
+        } else {
+            Alert.alert("Error Biométrico", result.message || "No se pudo autenticar");
+        }
     };
 
     return (
@@ -135,19 +193,32 @@ const Login: React.FC = () => {
                             {/* Submit Button */}
                             <TouchableOpacity
                                 onPress={handleLogin}
-                                className="w-full bg-red-600 py-5 rounded-2xl shadow-xl shadow-red-600/20 active:opacity-90"
+                                disabled={isLoading}
+                                className={`w-full py-5 rounded-2xl shadow-xl shadow-red-600/20 active:opacity-90 flex-row items-center justify-center gap-2 ${isLoading ? 'bg-red-400' : 'bg-red-600'}`}
                             >
-                                <Text className="text-center text-white font-bold text-lg">Ingresar</Text>
+                                <Text className="text-center text-white font-bold text-lg">
+                                    {isLoading ? 'Ingresando...' : 'Ingresar'}
+                                </Text>
+                                {isLoading && <ActivityIndicator color="white" size="small" />}
                             </TouchableOpacity>
                         </View>
 
                         {/* Biometric & Recovery */}
                         <View className="items-center mt-7">
-                            <TouchableOpacity className="items-center mb-5">
+                            <TouchableOpacity 
+                                onPress={handleBiometricLogin}
+                                className={`items-center mb-5 ${!isBiometricSupported ? 'opacity-30' : ''}`}
+                            >
                                 <View className="p-3.5 rounded-3xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 shadow-sm">
-                                    <MaterialIcons name="fingerprint" size={36} color="#475569" />
+                                    <MaterialIcons 
+                                        name={Platform.OS === 'ios' ? 'face' : 'fingerprint'} 
+                                        size={36} 
+                                        color={isBiometricEnabled ? "#dc2626" : "#475569"} 
+                                    />
                                 </View>
-                                <Text className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-3">Acceso Biométrico</Text>
+                                <Text className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-3">
+                                    {isBiometricEnabled ? "Acceso Rápido" : "Activar Biometría"}
+                                </Text>
                             </TouchableOpacity>
 
                             <TouchableOpacity onPress={() => router.push('/recover-1')}>

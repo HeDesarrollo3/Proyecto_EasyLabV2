@@ -8,14 +8,35 @@ import {
     Image,
     KeyboardAvoidingView,
     Platform,
-    ScrollView
+    ScrollView,
+    Alert,
+    ActivityIndicator
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
+import { APP_ASSETS } from '../constants/Config';
+import { useAuth } from '../context/AuthContext';
 
 const PasswordRecoveryStep1: React.FC = () => {
     const router = useRouter();
+    const { forgotPassword } = useAuth();
     const [email, setEmail] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
+
+    const handleSendCode = async () => {
+        if (!email || isLoading) return;
+        setIsLoading(true);
+        
+        const result = await forgotPassword(email);
+        setIsLoading(false);
+
+        if (result.success) {
+            Alert.alert("Código Enviado", result.message || "Revisa tu bandeja de entrada");
+            router.push('/recover-2');
+        } else {
+            Alert.alert("Error", result.message || "No se pudo procesar la solicitud");
+        }
+    };
 
     return (
         <SafeAreaView className="flex-1 bg-white dark:bg-slate-950">
@@ -24,25 +45,29 @@ const PasswordRecoveryStep1: React.FC = () => {
                 className="flex-1"
             >
                 <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 24, justifyContent: 'space-between' }}>
-                    <View className="items-center mt-8 space-y-4">
-                        <Image
-                            source={{ uri: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAXpBsqVbHHdc5hhUC8khkJ37dAAZRcreSQwbF5MoslsfNp-War_h8AoI1rRou7ky8QQ874izcxDQrXbQVr6KOIeLlV3ZaaplfBPi6ilze9Du7IJmtlohbPPt7I3M-CHV4GxU5fhdRGLNzwllpf0CYvPrTIY5tRNNRVDUlNsuyipYfevUyLFORoOiskOeIimZvX8Asxpi73BMmg9VI5S24b7_u1msSngIsVmZXcXMPdiXbS7aWAN5uCeDlo8nYrhXcgJEl3JJlDmd_M' }}
-                            className="w-24 h-24 rounded-3xl"
-                            resizeMode="contain"
-                        />
-                        <Text className="text-4xl font-bold text-red-600">EasyLab</Text>
+                    <View className="items-center mt-8 gap-y-2">
+                        <View className="w-24 h-24 bg-white rounded-3xl items-center justify-center shadow-2xl overflow-hidden p-2">
+                            <Image
+                                source={APP_ASSETS.LOGO_CIRCULAR}
+                                className="w-full h-full"
+                                resizeMode="contain"
+                            />
+                        </View>
+                        <Text className="text-4xl font-bold tracking-tight">
+                            <Text className="text-red-600">Easy</Text><Text className="text-slate-800 dark:text-white">lab</Text>
+                        </Text>
                     </View>
 
                     <View className="bg-white dark:bg-slate-900 rounded-[40px] p-8 shadow-2xl border border-slate-100 dark:border-slate-800 mt-10">
                         <View className="items-center mb-8">
                             <Text className="text-2xl font-bold text-slate-900 dark:text-white">¿Olvidó su contraseña?</Text>
-                            <View className="mt-2 bg-blue-50 dark:bg-blue-900/20 px-3 py-1 rounded-full border border-blue-100 dark:border-blue-800">
+                            <View className="mt-2 bg-red-50 dark:bg-red-950/20 px-3 py-1 rounded-full border border-red-100 dark:border-red-900/40">
                                 <Text className="text-[10px] font-black text-red-600 uppercase">PASO 1</Text>
                             </View>
                             <Text className="text-sm text-slate-500 text-center mt-3">Ingrese su correo asociado para enviarle un código.</Text>
                         </View>
 
-                        <View className="space-y-6">
+                        <View className="gap-y-6">
                             <View className="relative">
                                 <View className="absolute left-4 top-4 z-10"><MaterialIcons name="mail" size={20} color="#94a3b8" /></View>
                                 <TextInput
@@ -57,10 +82,14 @@ const PasswordRecoveryStep1: React.FC = () => {
                             </View>
 
                             <TouchableOpacity
-                                onPress={() => router.push('/recover-2')}
-                                className="w-full bg-red-600 py-5 rounded-2xl items-center shadow-lg shadow-red-600/20"
+                                onPress={handleSendCode}
+                                disabled={isLoading}
+                                className={`w-full py-5 rounded-2xl items-center flex-row justify-center gap-2 shadow-lg ${isLoading ? 'bg-red-400' : 'bg-red-600'}`}
                             >
-                                <Text className="text-white font-bold text-lg">Enviar código</Text>
+                                <Text className="text-white font-bold text-lg">
+                                    {isLoading ? 'Enviando...' : 'Enviar código'}
+                                </Text>
+                                {isLoading && <ActivityIndicator color="white" size="small" />}
                             </TouchableOpacity>
                         </View>
 

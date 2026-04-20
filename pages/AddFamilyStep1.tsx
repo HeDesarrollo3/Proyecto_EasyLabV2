@@ -23,8 +23,8 @@ const AddFamilyStep1: React.FC = () => {
         lastName: familyRegisterData.lastName || '',
         birthDate: familyRegisterData.birthDate || '',
         gender: familyRegisterData.gender || '',
-        idType: familyRegisterData.idType || 'TI',
-        idNumber: familyRegisterData.idNumber || '',
+        identificationType: familyRegisterData.identificationType || 'TI',
+        identification: familyRegisterData.identification || '',
         phone: familyRegisterData.phone || '',
         eps: familyRegisterData.eps || '',
         email: familyRegisterData.email || '',
@@ -139,8 +139,8 @@ const AddFamilyStep1: React.FC = () => {
                                     className="w-full bg-slate-50 dark:bg-slate-900 h-12 rounded-2xl px-4 border border-slate-100 dark:border-slate-800 text-slate-900 dark:text-white"
                                     placeholder="CC"
                                     placeholderTextColor="#94a3b8"
-                                    value={formData.idType}
-                                    onChangeText={(val) => handleInputChange('idType', val)}
+                                    value={formData.identificationType}
+                                    onChangeText={(val) => handleInputChange('identificationType', val)}
                                 />
                             </View>
                             <View className="flex-1">
@@ -150,8 +150,8 @@ const AddFamilyStep1: React.FC = () => {
                                     placeholder="12345678"
                                     placeholderTextColor="#94a3b8"
                                     keyboardType="numeric"
-                                    value={formData.idNumber}
-                                    onChangeText={(val) => handleInputChange('idNumber', val)}
+                                    value={formData.identification}
+                                    onChangeText={(val) => handleInputChange('identification', val)}
                                 />
                             </View>
                         </View>

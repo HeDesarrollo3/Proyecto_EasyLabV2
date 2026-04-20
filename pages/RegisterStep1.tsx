@@ -30,10 +30,10 @@ const RegisterStep1: React.FC = () => {
         birthDate: registerData.birthDate || '',
         gender: registerData.gender || '',
         email: registerData.email || '',
-        idType: registerData.idType || 'CC',
-        idNumber: registerData.idNumber || '',
+        identificationType: registerData.identificationType || 'CC',
+        identification: registerData.identification || '',
         phone: registerData.phone || '',
-        landline: registerData.landline || '',
+        phoneNumber: registerData.phoneNumber || '',
         eps: registerData.eps || ''
     });
 
@@ -63,7 +63,7 @@ const RegisterStep1: React.FC = () => {
         formData.lastName && 
         formData.birthDate && 
         formData.gender && 
-        formData.idNumber && 
+        formData.identification &&
         formData.phone && 
         formData.eps && 
         validateEmail(formData.email);
@@ -79,13 +79,13 @@ const RegisterStep1: React.FC = () => {
             lastName: "Primer Apellido",
             birthDate: "Fecha de Nacimiento",
             gender: "Género",
-            idNumber: "Número de Identificación",
+            identification: "Número de Identificación",
             phone: "Teléfono Móvil",
             eps: "Entidad de Salud (EPS)",
             email: "Correo Electrónico"
         };
 
-        const requiredFields = ['firstName', 'lastName', 'birthDate', 'gender', 'idNumber', 'phone', 'eps', 'email'];
+        const requiredFields = ['firstName', 'lastName', 'birthDate', 'gender', 'identification', 'phone', 'eps', 'email'];
 
         for (const field of requiredFields) {
             if (!formData[field as keyof typeof formData]) {
@@ -268,7 +268,7 @@ const RegisterStep1: React.FC = () => {
                                     onPress={() => setShowIdModal(true)}
                                     className="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 flex-row items-center justify-between"
                                 >
-                                    <Text className="text-slate-900 dark:text-white font-medium">{formData.idType}</Text>
+                                    <Text className="text-slate-900 dark:text-white font-medium">{formData.identificationType}</Text>
                                     <MaterialIcons name="keyboard-arrow-down" size={20} color="#94a3b8" />
                                 </TouchableOpacity>
                             </View>
@@ -279,8 +279,8 @@ const RegisterStep1: React.FC = () => {
                                     placeholder="1000000000"
                                     keyboardType="numeric"
                                     maxLength={20}
-                                    value={formData.idNumber}
-                                    onChangeText={(val) => handleChange('idNumber', val)}
+                                    value={formData.identification}
+                                    onChangeText={(val) => handleChange('identification', val)}
                                 />
                             </View>
                         </View>
@@ -314,8 +314,8 @@ const RegisterStep1: React.FC = () => {
                                     placeholder="031 000 0000"
                                     keyboardType="phone-pad"
                                     maxLength={15}
-                                    value={formData.landline}
-                                    onChangeText={(val) => handleChange('landline', val)}
+                                    value={formData.phoneNumber}
+                                    onChangeText={(val) => handleChange('phoneNumber', val)}
                                 />
                             </View>
                         </View>
@@ -418,15 +418,15 @@ const RegisterStep1: React.FC = () => {
                                 <TouchableOpacity
                                     key={option.value}
                                     onPress={() => {
-                                        handleChange('idType', option.value);
+                                        handleChange('identificationType', option.value);
                                         setShowIdModal(false);
                                     }}
-                                    className={`w-full p-4 rounded-2xl flex-row items-center justify-between border ${formData.idType === option.value ? 'bg-red-50 border-red-200 dark:bg-red-950/20 dark:border-red-900' : 'bg-slate-50 border-slate-100 dark:bg-slate-800 dark:border-slate-800'}`}
+                                    className={`w-full p-4 rounded-2xl flex-row items-center justify-between border ${formData.identificationType === option.value ? 'bg-red-50 border-red-200 dark:bg-red-950/20 dark:border-red-900' : 'bg-slate-50 border-slate-100 dark:bg-slate-800 dark:border-slate-800'}`}
                                 >
-                                    <Text className={`text-base font-semibold ${formData.idType === option.value ? 'text-red-600' : 'text-slate-700 dark:text-slate-300'}`}>
+                                    <Text className={`text-base font-semibold ${formData.identificationType === option.value ? 'text-red-600' : 'text-slate-700 dark:text-slate-300'}`}>
                                         {option.label}
                                     </Text>
-                                    {formData.idType === option.value && (
+                                    {formData.identificationType === option.value && (
                                         <MaterialIcons name="check-circle" size={24} color="#dc2626" />
                                     )}
                                 </TouchableOpacity>

@@ -11,6 +11,7 @@ import {
 } from '@react-navigation/native';
 import { View, Animated, StyleSheet } from 'react-native';
 import SimpleLoading from '../components/SimpleLoading';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 function NavigationGuard({ children }: { children: React.ReactNode }) {
     const { isAuthenticated, isLoading } = useAuth();
@@ -23,7 +24,7 @@ function NavigationGuard({ children }: { children: React.ReactNode }) {
 
         const inAuthGroup = segments[0] === '(auth)';
         const currentRoute = segments[segments.length - 1];
-        const publicRoutes = ['login', 'register-1', 'register-2', 'register-3', 'register-success', 'recover-1', 'recover-2', 'recover-3', 'password-recovery-success'];
+        const publicRoutes = ['login', 'register-1', 'register-2', 'register-3', 'register-success', 'recover-1', 'recover-2', 'recover-3', 'recover-success'];
         const isPublicRoute = inAuthGroup || publicRoutes.includes(currentRoute as string);
 
         if (!isAuthenticated && !isPublicRoute) {
@@ -45,22 +46,24 @@ export default function RootLayout() {
     }, []);
 
     return (
-        <AuthProvider>
-            <ServiceProvider>
-                <ThemeProvider value={DefaultTheme}>
-                    <NavigationGuard>
-                        <Stack screenOptions={{ headerShown: false }}>
-                            {/* index es la pantalla inicial por defecto */}
-                            <Stack.Screen name="index" options={{ headerShown: false }} />
-                            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                            <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-                            <Stack.Screen name="new-order-1" options={{ presentation: 'modal' }} />
-                            <Stack.Screen name="new-order-2" options={{ presentation: 'modal' }} />
-                            <Stack.Screen name="order-success" options={{ gestureEnabled: false }} />
-                        </Stack>
-                    </NavigationGuard>
-                </ThemeProvider>
-            </ServiceProvider>
-        </AuthProvider>
+        <SafeAreaProvider>
+            <AuthProvider>
+                <ServiceProvider>
+                    <ThemeProvider value={DefaultTheme}>
+                        <NavigationGuard>
+                            <Stack screenOptions={{ headerShown: false }}>
+                                {/* index es la pantalla inicial por defecto */}
+                                <Stack.Screen name="index" options={{ headerShown: false }} />
+                                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                                <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+                                <Stack.Screen name="new-order-1" options={{ presentation: 'modal' }} />
+                                <Stack.Screen name="new-order-2" options={{ presentation: 'modal' }} />
+                                <Stack.Screen name="order-success" options={{ gestureEnabled: false }} />
+                            </Stack>
+                        </NavigationGuard>
+                    </ThemeProvider>
+                </ServiceProvider>
+            </AuthProvider>
+        </SafeAreaProvider>
     );
 }
