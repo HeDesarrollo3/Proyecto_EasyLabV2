@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     View,
     Text,
@@ -14,21 +14,21 @@ import { MaterialIcons } from '@expo/vector-icons';
 
 const DonationDetail: React.FC = () => {
     const router = useRouter();
-    const { id } = useLocalSearchParams();
+    const { data } = useLocalSearchParams();
     const [isGenerating, setIsGenerating] = useState(false);
     const [showSuccess, setShowSuccess] = useState(false);
+    const [donationData, setDonationData] = useState<any>(null);
 
-    const isPlaquetas = (id as string)?.includes('045');
-    const donationData = {
-        id: id || 'DON-2024-001',
-        date: isPlaquetas ? '15 de Noviembre, 2023' : '10 de Febrero, 2024',
-        type: isPlaquetas ? 'Plaquetas (Aféresis)' : 'Sangre Total',
-        sede: isPlaquetas ? 'Sede Norte' : 'Sede Principal Cabecera',
-        volume: isPlaquetas ? '250 ml' : '450 ml',
-        hb: '14.5 g/dL',
-        professional: 'Dr. Ricardo Mesa',
-        status: 'Validado'
-    };
+    useEffect(() => {
+        if (data) {
+            try {
+                const parsedData = JSON.parse(data as string);
+                setDonationData(parsedData);
+            } catch (e) {
+                console.error("Error parsing donation data", e);
+            }
+        }
+    }, [data]);
 
     const handleDownload = () => {
         setIsGenerating(true);
@@ -40,14 +40,26 @@ const DonationDetail: React.FC = () => {
     };
 
     const handleShare = async () => {
+        if (!donationData) return;
         try {
             await Share.share({
-                message: `¡Acabo de donar ${donationData.type} en EasyLab! Ayudando a salvar vidas. #DonanteEasyLab`,
+                message: `¡Acabo de intentar salvar vidas en EasyLab! #DonanteEasyLab`,
             });
         } catch (error) {
             console.log(error);
         }
     };
+
+    if (!donationData) {
+        return (
+            <SafeAreaView className="flex-1 bg-white dark:bg-slate-950 items-center justify-center">
+                <ActivityIndicator size="large" color="#ef4444" />
+            </SafeAreaView>
+        );
+    }
+
+    const isPlaquetas = donationData.type?.toLowerCase().includes('plaqueta');
+    const isPreDonation = donationData.isPreDonation;
 
     return (
         <SafeAreaView className="flex-1 bg-white dark:bg-slate-950">
@@ -58,7 +70,9 @@ const DonationDetail: React.FC = () => {
                 >
                     <MaterialIcons name="arrow-back-ios" size={18} color="#475569" style={{ marginLeft: 6 }} className="dark:text-white" />
                 </TouchableOpacity>
-                <Text className="text-xl font-bold text-slate-900 dark:text-white">Detalle Aporte</Text>
+                <Text className="text-xl font-bold text-slate-900 dark:text-white">
+                    {isPreDonation ? 'Detalle Rechazo' : 'Detalle Aporte'}
+                </Text>
                 <View className="w-10" />
             </View>
 
@@ -66,11 +80,11 @@ const DonationDetail: React.FC = () => {
                 <View className="bg-white dark:bg-slate-900 p-8 rounded-[40px] border border-slate-100 dark:border-slate-800 shadow-sm mb-8">
                     <View className="flex-row justify-between items-start mb-8">
                         <View>
-                            <Text className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Referencia Aporte</Text>
+                            <Text className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Referencia</Text>
                             <Text className="text-3xl font-black text-slate-900 dark:text-white">#{donationData.id}</Text>
                         </View>
-                        <View className={`w-14 h-14 rounded-2xl items-center justify-center ${isPlaquetas ? 'bg-orange-50 dark:bg-orange-900/20' : 'bg-red-50 dark:bg-red-900/20'}`}>
-                            <MaterialIcons name={isPlaquetas ? 'layers' : 'bloodtype'} size={32} color={isPlaquetas ? '#f97316' : '#ef4444'} />
+                        <View className={`w-14 h-14 rounded-2xl items-center justify-center ${isPreDonation ? 'bg-slate-100 dark:bg-slate-800' : isPlaquetas ? 'bg-orange-50 dark:bg-orange-900/20' : 'bg-red-50 dark:bg-red-900/20'}`}>
+                            <MaterialIcons name={isPreDonation ? 'cancel' : isPlaquetas ? 'layers' : 'bloodtype'} size={32} color={isPreDonation ? '#64748b' : isPlaquetas ? '#f97316' : '#ef4444'} />
                         </View>
                     </View>
 
@@ -82,49 +96,61 @@ const DonationDetail: React.FC = () => {
                             </View>
                             <View className="flex-1">
                                 <Text className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Sede</Text>
-                                <Text className="font-bold text-slate-800 dark:text-white">{donationData.sede}</Text>
+                                <Text className="font-bold text-slate-800 dark:text-white">{donationData.location}</Text>
                             </View>
                         </View>
+                        
                         <View className="flex-row">
                             <View className="flex-1">
-                                <Text className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Volumen</Text>
-                                <Text className="font-bold text-slate-800 dark:text-white">{donationData.volume}</Text>
+                                <Text className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Tipo</Text>
+                                <Text className="font-bold text-slate-800 dark:text-white">{donationData.type}</Text>
                             </View>
                             <View className="flex-1">
                                 <Text className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Estado</Text>
-                                <View className="bg-green-100 dark:bg-green-900/20 px-2 py-0.5 rounded-lg self-start">
-                                    <Text className="text-[9px] font-black text-green-700 uppercase tracking-tighter">{donationData.status}</Text>
+                                <View className={`${isPreDonation ? 'bg-slate-100 dark:bg-slate-800' : 'bg-green-100 dark:bg-green-900/20'} px-2 py-0.5 rounded-lg self-start`}>
+                                    <Text className={`text-[9px] font-black ${isPreDonation ? 'text-slate-500' : 'text-green-700'} uppercase tracking-tighter`}>{donationData.status}</Text>
                                 </View>
                             </View>
                         </View>
                     </View>
                 </View>
 
-                <View className="bg-slate-50 dark:bg-slate-900 p-6 rounded-[32px] border border-dashed border-slate-200 dark:border-slate-800 mb-8">
-                    <Text className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-6">Análisis del Donante</Text>
-                    <View className="gap-y-4">
-                        {[
-                            { label: 'Hemoglobina', value: donationData.hb },
-                            { label: 'Presión Arterial', value: '120/80 mmHg' },
-                            { label: 'Frecuencia Cardiaca', value: '72 bpm' }
-                        ].map((item, i) => (
-                            <View key={i} className="flex-row justify-between items-center">
-                                <Text className="text-sm font-medium text-slate-500">{item.label}</Text>
-                                <Text className="text-sm font-bold text-slate-900 dark:text-white">{item.value}</Text>
-                            </View>
-                        ))}
+                {isPreDonation ? (
+                    <View className="bg-slate-50 dark:bg-slate-900 p-6 rounded-[32px] border border-dashed border-slate-200 dark:border-slate-800 mb-8">
+                        <Text className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-4">Motivo de Rechazo</Text>
+                        <Text className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                            {donationData.observation || 'No se especificó un motivo para el rechazo.'}
+                        </Text>
                     </View>
-                </View>
+                ) : (
+                    <View className="bg-slate-50 dark:bg-slate-900 p-6 rounded-[32px] border border-dashed border-slate-200 dark:border-slate-800 mb-8">
+                        <Text className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-6">Análisis del Donante</Text>
+                        <View className="gap-y-4">
+                            {[
+                                { label: 'Volumen', value: isPlaquetas ? '250 ml' : '450 ml' },
+                                { label: 'Hemoglobina', value: 'Consultar Resultados' },
+                                { label: 'Observaciones', value: donationData.observation || 'Sin observaciones' }
+                            ].map((item, i) => (
+                                <View key={i} className="flex-row justify-between items-center">
+                                    <Text className="text-sm font-medium text-slate-500">{item.label}</Text>
+                                    <Text className="text-sm font-bold text-slate-900 dark:text-white max-w-[60%] text-right">{item.value}</Text>
+                                </View>
+                            ))}
+                        </View>
+                    </View>
+                )}
 
                 <View className="gap-y-4 mb-20">
-                    <TouchableOpacity
-                        onPress={handleDownload}
-                        disabled={isGenerating}
-                        className="w-full bg-red-600 py-5 rounded-2xl flex-row items-center justify-center gap-3 shadow-xl shadow-red-600/20"
-                    >
-                        <MaterialIcons name="picture-as-pdf" size={24} color="white" />
-                        <Text className="text-white font-black uppercase tracking-widest text-sm">Certificado de Donación</Text>
-                    </TouchableOpacity>
+                    {!isPreDonation && (
+                        <TouchableOpacity
+                            onPress={handleDownload}
+                            disabled={isGenerating}
+                            className="w-full bg-red-600 py-5 rounded-2xl flex-row items-center justify-center gap-3 shadow-xl shadow-red-600/20"
+                        >
+                            <MaterialIcons name="picture-as-pdf" size={24} color="white" />
+                            <Text className="text-white font-black uppercase tracking-widest text-sm">Certificado de Donación</Text>
+                        </TouchableOpacity>
+                    )}
 
                     <TouchableOpacity
                         onPress={handleShare}

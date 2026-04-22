@@ -8,7 +8,7 @@
 // --- 1. CONFIGURACIÓN DEL SERVIDOR (API) ---
 // IP Local para desarrollo (NestJS en puerto 3000)
 // RECUERDA: Cambiar a la URL de producción cuando el backend esté en la nube.
-export const API_BASE_URL = 'http://192.168.11.13:3000';
+export const API_BASE_URL = 'http://192.168.11.14:3000';
 
 // --- 2. SERVICIOS DE MAPAS (OpenStreetMap / Photon) ---
 export const MAP_SERVICES = {
