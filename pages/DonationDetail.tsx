@@ -11,6 +11,10 @@ import {
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
+import * as FileSystem from 'expo-file-system/legacy';
+import * as Sharing from 'expo-sharing';
+import { API_BASE_URL } from '../constants/Config';
+import { Alert } from 'react-native';
 
 const DonationDetail: React.FC = () => {
     const router = useRouter();
@@ -30,13 +34,69 @@ const DonationDetail: React.FC = () => {
         }
     }, [data]);
 
-    const handleDownload = () => {
+    const handleDownload = async () => {
+        if (!donationData || !donationData.donorInfo) {
+            Alert.alert('Información Incompleta', 'No se encontraron datos del donante para generar el certificado.');
+            return;
+        }
+
         setIsGenerating(true);
-        setTimeout(() => {
+        try {
+            // Determinar tipo de carnet basado en el tipo de donación
+            let type = 'clasico';
+            const donationTypeLower = donationData.type.toLowerCase();
+            if (donationTypeLower.includes('oro')) type = 'oro';
+            if (donationTypeLower.includes('hemoclasifica')) type = 'hemoclasificacion';
+
+            const response = await fetch(`${API_BASE_URL}/certificates/donation`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    donorInfo: donationData.donorInfo,
+                    donationInfo: {
+                        fecha: donationData.date,
+                        id: donationData.id
+                    },
+                    type: type
+                })
+            });
+
+            if (!response.ok) throw new Error('Error al generar el PDF en el servidor');
+
+            const blob = await response.blob();
+            
+            // Convertir blob a base64 para guardarlo con FileSystem
+            const reader = new FileReader();
+            const base64Promise = new Promise<string>((resolve, reject) => {
+                reader.onloadend = () => resolve(reader.result as string);
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
+            
+            const base64 = await base64Promise;
+            const fileBase64 = base64.split(',')[1];
+            const fileUri = `${FileSystem.documentDirectory}certificado_donacion_${donationData.id}.pdf`;
+
+            await FileSystem.writeAsStringAsync(fileUri, fileBase64, {
+                encoding: 'base64',
+            });
+
             setIsGenerating(false);
             setShowSuccess(true);
             setTimeout(() => setShowSuccess(false), 3000);
-        }, 2000);
+
+            // Abrir el menú de compartir nativo
+            await Sharing.shareAsync(fileUri, {
+                mimeType: 'application/pdf',
+                dialogTitle: 'Tu Certificado de Donación',
+                UTI: 'com.adobe.pdf'
+            });
+
+        } catch (error) {
+            console.error("Error descargando certificado:", error);
+            Alert.alert('Error', 'No se pudo generar o descargar el certificado en este momento.');
+            setIsGenerating(false);
+        }
     };
 
     const handleShare = async () => {

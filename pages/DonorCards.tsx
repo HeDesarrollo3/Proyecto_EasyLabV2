@@ -92,6 +92,7 @@ const DonorCards: React.FC = () => {
     const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
     const [nextDonationDate, setNextDonationDate] = useState<string>('Calculando...');
     const [bloodType, setBloodType] = useState<string>('N/A');
+    const [donorInfo, setDonorInfo] = useState<any>(null);
 
     const parseDateStr = (dateStr: string) => {
         if (!dateStr) return new Date();
@@ -149,12 +150,12 @@ const DonorCards: React.FC = () => {
                         body: JSON.stringify({ idpoblador: idPoblador })
                     });
                     const detalleData = await detalleResponse.json();
-                    console.log("Poblador Detalle completo:", JSON.stringify(detalleData));
                     
                     // En este endpoint, la respuesta es el objeto directamente, no un array dentro de data
                     const detalleResult = detalleData?.data?.result?.[0]?.respuesta;
                     
                     if (detalleResult) {
+                        setDonorInfo(detalleResult);
                         // Mapeo: Tharsis suele enviar '0' para el grupo 'O'
                         let grupo = detalleResult.abo || '';
                         if (grupo === '0') grupo = 'O';
@@ -289,7 +290,7 @@ const DonorCards: React.FC = () => {
     };
 
     const navToDetail = (item: DonationItem) => {
-        // Pasamos los parámetros al detail stringificados
+        // Pasamos los parámetros al detail stringificados incluyendo la info del donante para el PDF
         const itemStr = JSON.stringify({
             id: item.id,
             date: item.date,
@@ -297,7 +298,8 @@ const DonorCards: React.FC = () => {
             location: item.location,
             status: item.status,
             observation: item.observation,
-            isPreDonation: item.isPreDonation
+            isPreDonation: item.isPreDonation,
+            donorInfo: donorInfo
         });
         router.push({ pathname: '/donation-detail/[id]', params: { id: item.id, data: itemStr } });
     };
