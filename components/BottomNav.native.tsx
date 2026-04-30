@@ -3,12 +3,15 @@ import { View, Text, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
 interface BottomNavProps {
     activePath: string;
 }
 
 const BottomNav: React.FC<BottomNavProps> = ({ activePath }) => {
     const router = useRouter();
+    const insets = useSafeAreaInsets();
 
     const navItems = [
         { label: 'Inicio', icon: 'home', path: '/home' },
@@ -18,7 +21,13 @@ const BottomNav: React.FC<BottomNavProps> = ({ activePath }) => {
     ];
 
     return (
-        <View className="absolute bottom-0 left-0 right-0 bg-white/90 dark:bg-slate-900/90 border-t border-slate-200 dark:border-slate-800 flex-row justify-around items-center h-20 px-4 pb-4">
+        <View 
+            className="absolute bottom-0 left-0 right-0 bg-white/98 dark:bg-slate-950/98 border-t border-slate-100 dark:border-slate-800 flex-row justify-around flex-wrap"
+            style={{ 
+                paddingBottom: insets.bottom > 0 ? insets.bottom + 8 : 16,
+                paddingTop: 12
+            }}
+        >
             {navItems.map((item) => {
                 const isActive = activePath === item.path;
                 return (

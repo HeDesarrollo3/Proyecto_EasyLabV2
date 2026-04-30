@@ -15,7 +15,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
 import { MaterialIcons } from '@expo/vector-icons';
-import DateTimePicker from '@react-native-community/datetimepicker';
 import { APP_ASSETS } from '../constants/Config';
 
 const RegisterStep1: React.FC = () => {
@@ -30,42 +29,61 @@ const RegisterStep1: React.FC = () => {
         birthDate: registerData.birthDate || '',
         gender: registerData.gender || '',
         email: registerData.email || '',
-        identificationType: registerData.identificationType || 'CC',
+        identificationType: registerData.identificationType || '',
         identification: registerData.identification || '',
         phone: registerData.phone || '',
         phoneNumber: registerData.phoneNumber || '',
         eps: registerData.eps || ''
     });
 
-    const [showDatePicker, setShowDatePicker] = useState(false);
     const [showGenderModal, setShowGenderModal] = useState(false);
     const [showIdModal, setShowIdModal] = useState(false);
+
+    // Calcular fecha hace 18 años para restringir mayores de edad
+    const maxDate18YearsAgo = new Date();
+    maxDate18YearsAgo.setFullYear(maxDate18YearsAgo.getFullYear() - 18);
 
     const validateEmail = (email: string) => {
         const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         return re.test(email);
     };
 
+    const isAdult = (dateStr: string) => {
+        if (!dateStr || dateStr.length !== 10) return false;
+        const parts = dateStr.split('/');
+        if (parts.length !== 3) return false;
+        const day = parseInt(parts[0], 10);
+        const month = parseInt(parts[1], 10);
+        const year = parseInt(parts[2], 10);
+
+        const birth = new Date(year, month - 1, day);
+        if (birth.getDate() !== day || birth.getMonth() !== month - 1 || birth.getFullYear() !== year) return false;
+        return birth <= maxDate18YearsAgo;
+    };
+
     const handleChange = (name: string, value: string) => {
         setFormData(prev => ({ ...prev, [name]: value }));
     };
 
-    const handleDateChange = (event: any, selectedDate?: Date) => {
-        setShowDatePicker(Platform.OS === 'ios');
-        if (selectedDate) {
-            const dateStr = selectedDate.toISOString().split('T')[0];
-            handleChange('birthDate', dateStr);
+    const handleBirthDateText = (text: string) => {
+        let cleaned = text.replace(/[^0-9]/g, '');
+        if (cleaned.length >= 3 && cleaned.length <= 4) {
+            cleaned = cleaned.replace(/^(\d{2})(\d)/, '$1/$2');
+        } else if (cleaned.length >= 5) {
+            cleaned = cleaned.replace(/^(\d{2})(\d{2})(\d)/, '$1/$2/$3');
         }
+        handleChange('birthDate', cleaned.substring(0, 10));
     };
 
-    const isAllValid = 
-        formData.firstName && 
-        formData.lastName && 
-        formData.birthDate && 
-        formData.gender && 
+    const isAllValid =
+        formData.firstName &&
+        formData.lastName &&
+        isAdult(formData.birthDate) &&
+        formData.gender &&
+        formData.identificationType &&
         formData.identification &&
-        formData.phone && 
-        formData.eps && 
+        formData.phone &&
+        formData.eps &&
         validateEmail(formData.email);
 
     const handleNext = () => {
@@ -78,14 +96,15 @@ const RegisterStep1: React.FC = () => {
             firstName: "Primer Nombre",
             lastName: "Primer Apellido",
             birthDate: "Fecha de Nacimiento",
-            gender: "Género",
+            gender: "Sexo",
+            identificationType: "Tipo de Documento",
             identification: "Número de Identificación",
             phone: "Teléfono Móvil",
             eps: "Entidad de Salud (EPS)",
             email: "Correo Electrónico"
         };
 
-        const requiredFields = ['firstName', 'lastName', 'birthDate', 'gender', 'identification', 'phone', 'eps', 'email'];
+        const requiredFields = ['firstName', 'lastName', 'birthDate', 'gender', 'identificationType', 'identification', 'phone', 'eps', 'email'];
 
         for (const field of requiredFields) {
             if (!formData[field as keyof typeof formData]) {
@@ -112,9 +131,7 @@ const RegisterStep1: React.FC = () => {
     const idTypeOptions = [
         { label: 'Cédula de Ciudadanía', value: 'CC' },
         { label: 'Cédula de Extranjería', value: 'CE' },
-        { label: 'Pasaporte', value: 'PP' },
-        { label: 'Registro Civil', value: 'RC' },
-        { label: 'Tarjeta de Identidad', value: 'TI' }
+        { label: 'Pasaporte', value: 'PP' }
     ];
 
     return (
@@ -146,21 +163,13 @@ const RegisterStep1: React.FC = () => {
                     contentContainerStyle={{ paddingBottom: 150 }}
                     showsVerticalScrollIndicator={false}
                 >
-                    <View className="flex-row items-center gap-4 mb-8">
-                        <Image
-                            source={APP_ASSETS.LOGO_CIRCULAR}
-                            className="w-12 h-12 rounded-xl"
-                        />
-                        <View>
-                            <Text className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-2 border-l-2 border-red-600 pl-2">Datos Personales</Text>
-                            <Text className="text-xl font-bold text-slate-900 dark:text-white">Identidad</Text>
-                            <Text className="text-sm text-slate-500 mt-0.5">Ingresa tus nombres y apellidos tal como aparecen en tu documento.</Text>
-                        </View>
+                    <View className="mb-4">
+                        <Text className="text-[10px] font-black uppercase text-slate-400 tracking-widest border-l-2 border-red-600 pl-2">Datos Personales</Text>
                     </View>
 
                     <View className="gap-y-5">
                         <View className="flex-row gap-4">
-                            <View className="flex-1">
+                            <View className="flex-1 justify-end">
                                 <Text className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5 ml-1">Primer Nombre *</Text>
                                 <View className="relative">
                                     <View className="absolute left-4 top-3.5 z-10"><MaterialIcons name="person" size={20} color="#94a3b8" /></View>
@@ -174,8 +183,8 @@ const RegisterStep1: React.FC = () => {
                                 </View>
                             </View>
 
-                            <View className="flex-1">
-                                <Text className="text-sm font-medium text-slate-400 dark:text-slate-500 mb-1.5 ml-1">Segundo Nombre <Text className="text-[10px]">(Opcional)</Text></Text>
+                            <View className="flex-1 justify-end">
+                                <Text className="text-sm font-medium text-slate-400 dark:text-slate-500 mb-1.5 ml-1">Segundo Nombre</Text>
                                 <View className="relative">
                                     <View className="absolute left-4 top-3.5 z-10"><MaterialIcons name="person-outline" size={20} color="#94a3b8" /></View>
                                     <TextInput
@@ -190,7 +199,7 @@ const RegisterStep1: React.FC = () => {
                         </View>
 
                         <View className="flex-row gap-4 mb-2">
-                            <View className="flex-1">
+                            <View className="flex-1 justify-end">
                                 <Text className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5 ml-1">Primer Apellido *</Text>
                                 <View className="relative">
                                     <View className="absolute left-4 top-3.5 z-10"><MaterialIcons name="badge" size={20} color="#94a3b8" /></View>
@@ -204,8 +213,8 @@ const RegisterStep1: React.FC = () => {
                                 </View>
                             </View>
 
-                            <View className="flex-1">
-                                <Text className="text-sm font-medium text-slate-400 dark:text-slate-500 mb-1.5 ml-1">Segundo Apellido <Text className="text-[10px]">(Opcional)</Text></Text>
+                            <View className="flex-1 justify-end">
+                                <Text className="text-sm font-medium text-slate-400 dark:text-slate-500 mb-1.5 ml-1">Segundo Apellido</Text>
                                 <View className="relative">
                                     <View className="absolute left-4 top-3.5 z-10"><MaterialIcons name="badge" size={20} color="#cbd5e1" /></View>
                                     <TextInput
@@ -220,35 +229,29 @@ const RegisterStep1: React.FC = () => {
                         </View>
 
                         <View className="mt-4 pt-6 border-t border-slate-100 dark:border-slate-800/50">
-                            <Text className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-2 border-l-2 border-red-600 pl-2">Documentos de Identidad</Text>
-                            <Text className="text-xl font-bold text-slate-900 dark:text-white">Identificación</Text>
+                            <Text className="text-[10px] font-black uppercase text-slate-400 tracking-widest border-l-2 border-red-600 pl-2">Documentos de Identidad</Text>
                         </View>
 
                         <View className="flex-row gap-4">
                             <View className="flex-1">
                                 <Text className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5 ml-1">Nacimiento</Text>
-                                <TouchableOpacity
-                                    onPress={() => setShowDatePicker(true)}
-                                    className="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 flex-row items-center justify-between"
-                                >
-                                    <Text className={formData.birthDate ? "text-slate-900 dark:text-white" : "text-slate-400"}>
-                                        {formData.birthDate || "YYYY-MM-DD"}
-                                    </Text>
-                                    <MaterialIcons name="calendar-today" size={18} color="#94a3b8" />
-                                </TouchableOpacity>
-                                {showDatePicker && (
-                                    <DateTimePicker
-                                        value={formData.birthDate ? new Date(formData.birthDate) : new Date(2000, 0, 1)}
-                                        mode="date"
-                                        display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-                                        onChange={handleDateChange}
-                                        maximumDate={new Date()}
-                                        locale="es-ES"
+                                <View className="relative">
+                                    <View className="absolute left-4 top-3.5 z-10"><MaterialIcons name="calendar-today" size={20} color="#94a3b8" /></View>
+                                    <TextInput
+                                        className={`w-full pl-12 pr-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-2xl text-slate-900 dark:text-white border ${formData.birthDate && formData.birthDate.length === 10 && !isAdult(formData.birthDate) ? 'border-red-400' : 'border-slate-100 dark:border-slate-800'}`}
+                                        placeholder="DD/MM/AAAA"
+                                        keyboardType="numeric"
+                                        maxLength={10}
+                                        value={formData.birthDate}
+                                        onChangeText={handleBirthDateText}
                                     />
+                                </View>
+                                {formData.birthDate && formData.birthDate.length === 10 && !isAdult(formData.birthDate) && (
+                                    <Text className="text-[10px] text-red-500 mt-1 ml-2 font-medium">Debe ser mayor de edad o fecha válida</Text>
                                 )}
                             </View>
                             <View className="flex-1">
-                                <Text className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5 ml-1">Género</Text>
+                                <Text className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5 ml-1">Sexo</Text>
                                 <TouchableOpacity
                                     onPress={() => setShowGenderModal(true)}
                                     className="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 flex-row items-center justify-between"
@@ -263,17 +266,19 @@ const RegisterStep1: React.FC = () => {
 
                         <View className="flex-row gap-4">
                             <View className="flex-1">
-                                <Text className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5 ml-1">Tipo ID</Text>
+                                <Text className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5 ml-1">Tipo de Identificación</Text>
                                 <TouchableOpacity
                                     onPress={() => setShowIdModal(true)}
                                     className="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 flex-row items-center justify-between"
                                 >
-                                    <Text className="text-slate-900 dark:text-white font-medium">{formData.identificationType}</Text>
+                                    <Text className={formData.identificationType ? "text-slate-900 dark:text-white font-medium" : "text-slate-400"}>
+                                        {formData.identificationType || "Seleccionar"}
+                                    </Text>
                                     <MaterialIcons name="keyboard-arrow-down" size={20} color="#94a3b8" />
                                 </TouchableOpacity>
                             </View>
-                             <View className="flex-[1.5]">
-                                <Text className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5 ml-1">Número ID *</Text>
+                            <View className="flex-[1.5]">
+                                <Text className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5 ml-1">Número de Identificación</Text>
                                 <TextInput
                                     className="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-900 rounded-2xl text-slate-900 dark:text-white border border-slate-100 dark:border-slate-800"
                                     placeholder="1000000000"
@@ -285,9 +290,8 @@ const RegisterStep1: React.FC = () => {
                             </View>
                         </View>
 
-                        <View className="mt-4 pt-6 border-t border-slate-100 dark:border-slate-800/50">
-                            <Text className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-2 border-l-2 border-red-600 pl-2">Contacto y Salud</Text>
-                            <Text className="text-xl font-bold text-slate-900 dark:text-white">Comunicación</Text>
+                        <View className="mt-4 pt-6 border-t border-slate-100 dark:border-slate-800/50 mb-2">
+                            <Text className="text-[10px] font-black uppercase text-slate-400 tracking-widest border-l-2 border-red-600 pl-2">Contacto y Salud</Text>
                         </View>
 
                         <View>
@@ -306,7 +310,7 @@ const RegisterStep1: React.FC = () => {
                         </View>
 
                         <View>
-                            <Text className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5 ml-1">Teléfono Fijo (Opcional)</Text>
+                            <Text className="text-sm font-medium text-slate-400 dark:text-slate-500 mb-1.5 ml-1">Teléfono Fijo</Text>
                             <View className="relative">
                                 <View className="absolute left-4 top-3.5 z-10"><MaterialIcons name="local-phone" size={20} color="#94a3b8" /></View>
                                 <TextInput
@@ -369,7 +373,7 @@ const RegisterStep1: React.FC = () => {
                     onPress={() => setShowGenderModal(false)}
                 >
                     <View className="w-full bg-white dark:bg-slate-900 rounded-[32px] p-6 shadow-2xl">
-                        <Text className="text-xl font-bold text-slate-900 dark:text-white mb-6 text-center">Selecciona tu Género</Text>
+                        <Text className="text-xl font-bold text-slate-900 dark:text-white mb-6 text-center">Selecciona tu Sexo</Text>
                         <View className="gap-y-3">
                             {genderOptions.map((option) => (
                                 <TouchableOpacity

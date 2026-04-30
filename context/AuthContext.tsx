@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
+import { Alert, AppState, AppStateStatus } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import * as LocalAuthentication from 'expo-local-authentication';
@@ -55,9 +56,13 @@ interface AuthContextType {
     updateRegisterData: (data: Partial<User>) => void;
     familyRegisterData: Partial<FamilyMember>;
     updateFamilyRegisterData: (data: Partial<FamilyMember>) => void;
-    addFamilyMember: (member: FamilyMember) => Promise<void>;
+    addFamilyMember: (member: FamilyMember) => Promise<{ success: boolean; message?: string }>;
     updateFamilyMember: (id: string, data: Partial<FamilyMember>) => Promise<void>;
     removeFamilyMember: (id: string) => Promise<void>;
+    familyMembers: any[];
+    fetchFamilyMembers: () => Promise<void>;
+    getFamilyMemberDetail: (id: string | number) => Promise<{ success: boolean; data?: any; message?: string }>;
+    updateFamilyMemberDetail: (id: string | number, data: any) => Promise<{ success: boolean; message?: string }>;
     updateUser: (data: Partial<User>) => Promise<void>;
     logout: () => Promise<void>;
     resetRegisterData: () => void;
@@ -84,6 +89,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const [user, setUser] = useState<User | null>(null);
     const [token, setToken] = useState<string | null>(null);
     const [registerData, setRegisterData] = useState<Partial<User>>({});
+    const [familyMembers, setFamilyMembers] = useState<any[]>([]);
     const [familyRegisterData, setFamilyRegisterData] = useState<Partial<FamilyMember>>({});
     const [recoveryData, setRecoveryData] = useState<{ email?: string; code?: string; patientId?: number | string }>({});
     const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -101,9 +107,40 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
                 ]);
 
                 if (sessionUser && userToken) {
-                    setUser(JSON.parse(sessionUser));
+                    const parsedUser = JSON.parse(sessionUser);
+                    setUser(parsedUser);
                     setToken(userToken);
                     setIsAuthenticated(true);
+
+                    // --- SINCRONIZACIÓN INICIAL ---
+                    // Refrescamos los datos del servidor para asegurar que tenemos la información más reciente
+                    // esto es vital para el registro de familiares si los datos cambiaron externamente.
+                    try {
+                        const response = await fetch(`${API_BASE_URL}/patients/profile-data`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${userToken}`
+                            }
+                        });
+
+                        if (response.status === 401) {
+                            console.warn("⚠️ Token expirado al arranque. Limpiando sesión.");
+                            logout();
+                            setIsLoading(false);
+                            return;
+                        }
+
+                        const result = await response.json();
+                        if (result.success && result.data) {
+                            const syncedUser = { ...parsedUser, ...result.data };
+                            setUser(syncedUser);
+                            await SecureStore.setItemAsync('sessionUser', JSON.stringify(syncedUser));
+                            console.log("✅ Perfil sincronizado al inicio");
+                        }
+                    } catch (syncError) {
+                        console.warn("⚠️ No se pudo sincronizar el perfil al inicio:", syncError);
+                    }
                 }
 
                 if (bioEnabled === 'true') {
@@ -115,6 +152,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
                 const enrolled = await LocalAuthentication.isEnrolledAsync();
                 setIsBiometricSupported(compatible && enrolled);
 
+                if (isAuthenticated) {
+                    fetchFamilyMembers();
+                }
+
             } catch (e) {
                 console.error('Failed to load session/biometrics', e);
             } finally {
@@ -122,30 +163,68 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             }
         };
         loadSession();
-    }, []);
+    }, [isAuthenticated]);
+
+    useEffect(() => {
+        const subscription = AppState.addEventListener('change', (nextAppState: AppStateStatus) => {
+            // Cuando el app vuelve al primer plano (de fondo a activo)
+            if (nextAppState === 'active' && isAuthenticated) {
+                console.log("📱 App volvió al primer plano. Validando sesión...");
+                // refreshProfileData ya utiliza handleResponse internamente, 
+                // por lo que si el token expiró, disparará el logout automático.
+                refreshProfileData();
+            }
+        });
+
+        return () => {
+            subscription.remove();
+        };
+    }, [isAuthenticated]);
 
     // --- PROCESADOR CENTRAL DE RESPUESTAS (ESTÁNDAR JSON UNIFICADO) ---
     const handleResponse = async (response: Response): Promise<{ success: boolean; message: string; data?: any }> => {
+        // --- DETECTAR SESIÓN EXPIRADA (TOKEN INVÁLIDO) ---
+        if (response.status === 401 && isAuthenticated) {
+            console.warn("⚠️ Sesión expirada detectada (401). Forzando cierre de sesión.");
+            logout();
+            Alert.alert(
+                "Sesión Finalizada",
+                "Tu sesión ha expirado por seguridad. Por favor, ingresa de nuevo.",
+                [{ text: "Entendido" }]
+            );
+            return { success: false, message: "Sesión expirada" };
+        }
+
         const text = await response.text();
         let json;
         try {
             json = JSON.parse(text);
         } catch (e) {
-            json = { message: text };
+            json = { success: false, message: text || `Error del servidor (${response.status})` };
         }
 
-        // El API siempre devuelve { success, message, data }
-        const success = response.ok && json.success === true;
+        // El éxito depende del status HTTP y del flag 'success' del JSON
+        const success = response.ok && (json.success === true || json.success === undefined); 
 
-        // Extraer mensaje (soporta strings y arrays de validación)
-        const message = Array.isArray(json.message)
-            ? json.message.join(', ')
-            : (json.message || (response.ok ? "Operación exitosa" : `Error ${response.status}`));
+        // Si no es exitoso, imprimimos el error en consola para el desarrollador
+        if (!success) {
+            console.error(`❌ API Error [${response.status}]:`, json.message || text);
+        }
+
+        // Extraer mensaje (soporta strings y arrays de validación de NestJS/class-validator)
+        let message = "Error desconocido";
+        if (json.message) {
+            message = Array.isArray(json.message) ? json.message.join(', ') : json.message;
+        } else if (!response.ok) {
+            message = `Error ${response.status}: El servidor no pudo procesar la solicitud.`;
+        } else {
+            message = "Operación realizada con éxito";
+        }
 
         return {
             success,
             message,
-            data: json.data || json // Fallback a json completo para compatibilidad
+            data: json.data || json
         };
     };
 
@@ -184,6 +263,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             setUser(result.data.user);
             setToken(result.data.token);
             setIsAuthenticated(true);
+            await fetchFamilyMembers();
 
             return { success: true };
         } catch (e: any) {
@@ -202,6 +282,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             if (rawData.gender === 'Masculino') mappedGender = 'M';
             else if (rawData.gender === 'Femenino') mappedGender = 'F';
 
+            let isoBirthDate = rawData.birthDate;
+            if (isoBirthDate && isoBirthDate.includes('/')) {
+                const parts = isoBirthDate.split('/');
+                if (parts.length === 3) {
+                    isoBirthDate = `${parts[2]}-${parts[1]}-${parts[0]}T00:00:00.000Z`;
+                }
+            }
+
             const payloadForAPI = {
                 identification: rawData.identification?.trim(),
                 identificationType: rawData.identificationType?.trim(),
@@ -210,7 +298,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
                 lastName: rawData.lastName?.trim(),
                 surName: rawData.surName?.trim() || undefined,
                 gender: mappedGender,
-                birthDate: rawData.birthDate,
+                birthDate: isoBirthDate,
                 address: rawData.address?.trim(),
                 AddressDetail: rawData.addressDetail?.trim() || null,
                 mobile: rawData.phone?.trim() || rawData.mobile?.trim(),
@@ -269,12 +357,67 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         }
     };
 
-    const addFamilyMember = async (member: FamilyMember) => {
-        if (!user) return;
-        const newMember = { ...member, id: Date.now().toString() };
-        const updatedMembers = [...(user.familyMembers || []), newMember];
-        await updateUser({ familyMembers: updatedMembers });
-        setFamilyRegisterData({});
+    const addFamilyMember = async (member: FamilyMember): Promise<{ success: boolean; message?: string }> => {
+        try {
+            if (!token) return { success: false, message: "No hay sesión activa" };
+
+            // --- MAPEOS REQUERIDOS POR EL API ---
+            let mappedGender = 'O';
+            if (member.gender === 'Masculino') mappedGender = 'M';
+            else if (member.gender === 'Femenino') mappedGender = 'F';
+
+            let isoBirthDate = member.birthDate;
+            if (isoBirthDate && isoBirthDate.includes('/')) {
+                const parts = isoBirthDate.split('/');
+                if (parts.length === 3) {
+                    isoBirthDate = `${parts[2]}-${parts[1]}-${parts[0]}T00:00:00.000Z`;
+                }
+            }
+
+            const payloadForAPI = {
+                identification: member.identification?.trim(),
+                identificationType: member.identificationType?.trim(),
+                firstName: member.firstName?.trim(),
+                middleName: member.middleName?.trim() || null,
+                lastName: member.lastName?.trim(),
+                surName: member.surName?.trim() || null,
+                gender: mappedGender,
+                birthDate: isoBirthDate,
+                address: member.address?.trim(),
+                addressDetail: member.addressDetail?.trim() || null,
+                phoneNumber: member.phoneNumber?.trim() || null,
+                mobile: member.mobile?.trim() || member.phone?.trim(),
+                email: member.email?.trim().toLowerCase(),
+                eps: member.eps?.trim(),
+                latitude: member.latitude,
+                longitude: member.longitude
+            };
+
+            console.log("🚀 Registrando familiar en:", `${API_BASE_URL}/patients/family`);
+
+            const response = await fetch(`${API_BASE_URL}/patients/family`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify(payloadForAPI)
+            });
+
+            const result = await handleResponse(response);
+
+            if (result.success) {
+                console.log("✅ Familiar registrado correctamente");
+                await fetchFamilyMembers(); // Refrescar lista
+                await refreshProfileData();
+                return { success: true };
+            } else {
+                return { success: false, message: result.message };
+            }
+        } catch (e: any) {
+            console.error("🚨 Error de red en addFamilyMember:", e.message);
+            return { success: false, message: "Error de conexión con el servidor" };
+        }
     };
 
     const updateFamilyMember = async (id: string, data: Partial<FamilyMember>) => {
@@ -285,10 +428,87 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         await updateUser({ familyMembers: updatedMembers });
     };
 
-    const removeFamilyMember = async (id: string) => {
-        if (!user || !user.familyMembers) return;
-        const updatedMembers = user.familyMembers.filter(m => m.id !== id);
-        await updateUser({ familyMembers: updatedMembers });
+    const fetchFamilyMembers = async () => {
+        if (!token) return;
+        try {
+            console.log("👪 Obteniendo grupo familiar de:", `${API_BASE_URL}/patients/family`);
+            const response = await fetch(`${API_BASE_URL}/patients/family`, {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+            const result = await handleResponse(response);
+            if (result.success && Array.isArray(result.data)) {
+                setFamilyMembers(result.data);
+                console.log(`✅ ${result.data.length} familiares cargados`);
+            }
+        } catch (e) {
+            console.error("🚨 Error al obtener familiares:", e);
+        }
+    };
+
+    const getFamilyMemberDetail = async (id: string | number) => {
+        if (!token) return { success: false, message: "No hay sesión activa" };
+        try {
+            console.log("🔍 Obteniendo detalle del familiar:", `${API_BASE_URL}/patients/family/${id}`);
+            const response = await fetch(`${API_BASE_URL}/patients/family/${id}`, {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+            return await handleResponse(response);
+        } catch (e) {
+            console.error("🚨 Error al obtener detalle:", e);
+            return { success: false, message: "Error de red" };
+        }
+    };
+
+    const updateFamilyMemberDetail = async (id: string | number, data: any) => {
+        if (!token) return { success: false, message: "No hay sesión activa" };
+        try {
+            console.log("📤 Actualizando familiar:", `${API_BASE_URL}/patients/family/${id}`);
+            const response = await fetch(`${API_BASE_URL}/patients/family/${id}`, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify(data)
+            });
+            const result = await handleResponse(response);
+            if (result.success) {
+                // Refrescamos la lista global para que los cambios se vean en el inicio
+                await fetchFamilyMembers();
+            }
+            return result;
+        } catch (e) {
+            console.error("🚨 Error al actualizar familiar:", e);
+            return { success: false, message: "Error de red al actualizar" };
+        }
+    };
+
+    const removeFamilyMember = async (id: string | number) => {
+        if (!token) return { success: false, message: "No hay sesión activa" };
+        try {
+            console.log("🗑️ Eliminando familiar:", `${API_BASE_URL}/patients/family/${id}`);
+            const response = await fetch(`${API_BASE_URL}/patients/family/${id}`, {
+                method: 'DELETE',
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+            const result = await handleResponse(response);
+            if (result.success) {
+                // Refrescamos la lista de familiares para que desaparezca de la vista
+                await fetchFamilyMembers();
+            }
+            return result;
+        } catch (e) {
+            console.error("🚨 Error al eliminar familiar:", e);
+            return { success: false, message: "Error de red al eliminar" };
+        }
     };
 
     const logout = async () => {
@@ -581,8 +801,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         <AuthContext.Provider value={{
             user, token, registerData, isAuthenticated, isLoading, login, register, updateRegisterData,
             familyRegisterData, updateFamilyRegisterData, addFamilyMember, updateFamilyMember,
-            removeFamilyMember, updateUser, logout, resetRegisterData, verifyEmail,
-            recoveryData, forgotPassword, verifyResetCode, resetPassword,
+            removeFamilyMember, familyMembers, fetchFamilyMembers, getFamilyMemberDetail,
+            updateFamilyMemberDetail,
+            updateUser, logout, resetRegisterData, 
+            verifyEmail, recoveryData, forgotPassword, verifyResetCode, resetPassword,
             isBiometricSupported, isBiometricEnabled, enableBiometrics, loginWithBiometrics, purgeBiometrics,
             changePassword, refreshProfileData, updateProfile
         }}>

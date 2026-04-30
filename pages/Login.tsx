@@ -30,7 +30,7 @@ const Login: React.FC = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
-    const [rememberMe, setRememberMe] = useState(false);
+
     const [isLoading, setIsLoading] = useState(false);
 
     const handleLogin = async () => {
@@ -179,17 +179,6 @@ const Login: React.FC = () => {
                                 </TouchableOpacity>
                             </View>
 
-                            {/* Remember Me */}
-                            <TouchableOpacity
-                                onPress={() => setRememberMe(!rememberMe)}
-                                className="flex-row items-center space-x-3 px-1 mb-4"
-                            >
-                                <View className={`w-6 h-6 border-2 rounded-lg items-center justify-center ${rememberMe ? 'bg-red-600 border-red-600' : 'border-slate-200 dark:border-slate-700'}`}>
-                                    {rememberMe && <MaterialIcons name="check" size={18} color="white" />}
-                                </View>
-                                <Text className="text-sm font-medium text-slate-500 dark:text-slate-400">Recordar cuenta</Text>
-                            </TouchableOpacity>
-
                             {/* Submit Button */}
                             <TouchableOpacity
                                 onPress={handleLogin}
@@ -207,17 +196,17 @@ const Login: React.FC = () => {
                         <View className="items-center mt-7">
                             <TouchableOpacity 
                                 onPress={handleBiometricLogin}
-                                className={`items-center mb-5 ${!isBiometricSupported ? 'opacity-30' : ''}`}
+                                className={`items-center mb-8 mt-2 ${!isBiometricSupported ? 'opacity-30' : ''}`}
                             >
-                                <View className="p-3.5 rounded-3xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 shadow-sm">
+                                <View className="p-5 rounded-[32px] bg-slate-50 dark:bg-slate-900 border-2 border-slate-100 dark:border-slate-800 shadow-md">
                                     <MaterialIcons 
                                         name={Platform.OS === 'ios' ? 'face' : 'fingerprint'} 
-                                        size={36} 
-                                        color={isBiometricEnabled ? "#dc2626" : "#475569"} 
+                                        size={56} 
+                                        color={isBiometricEnabled ? "#ef4444" : "#94a3b8"} 
                                     />
                                 </View>
-                                <Text className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-3">
-                                    {isBiometricEnabled ? "Acceso Rápido" : "Activar Biometría"}
+                                <Text className="text-[11px] font-black text-slate-500 uppercase tracking-[0.2em] mt-4">
+                                    {isBiometricEnabled ? "Acceso Rápido" : "Huella / Face ID"}
                                 </Text>
                             </TouchableOpacity>
 

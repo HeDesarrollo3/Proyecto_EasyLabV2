@@ -1,20 +1,43 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# EasyLab 2.0 - Aplicación Móvil
 
-# Run and deploy your AI Studio app
+Bienvenido al repositorio de la aplicación móvil EasyLab 2.0. Este proyecto está construido con **Expo SDK 54**, **React Native** y **NativeWind** (Tailwind CSS).
 
-This contains everything you need to run your app locally.
+## 🛠 Requisitos Previos
 
-View your app in AI Studio: https://ai.studio/apps/drive/1Qm4ESWtT6xF2Ih0ZDipND2hMAmxEWI8_
+- **Node.js (LTS)**: Versión 20 o superior recomendada.
+- **Git**: Para clonar y gestionar el repositorio.
+- **Expo Go**: Descárgalo en tu dispositivo móvil para previsualizar la app sin cables.
 
-## Run Locally
+## 🚀 Instalación y Configuración Paso a Paso
 
-**Prerequisites:**  Node.js
+1. **Clonar e Instalar**:
+   ```bash
+   git clone https://github.com/DiegoVergel/EasyLab-V2.git
+   cd EasyLab-V2
+   npm install
+   ```
 
+2. **Configurar el Backend (API)**:
+   La aplicación se comunica con un backend NestJS. Debes configurar la IP de red local donde corre tu backend para que el dispositivo móvil pueda alcanzarlo.
+   - Abre `constants/Config.ts`.
+   - Localiza la constante `API_BASE_URL`.
+   - Cambia la IP por la tuya (Ejemplo: `http://192.168.1.15:3000`).
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+3. **Iniciar Servidor de Desarrollo**:
+   ```bash
+   npx expo start
+   ```
+
+## 📱 Cómo Probar
+
+1. Una vez ejecutado el comando anterior, verás un código QR en la terminal.
+2. Abre la app **Expo Go** en tu celular.
+3. Escanea el código QR (en Android desde la app, en iOS desde la cámara).
+4. **Nota**: Tu celular y tu computadora deben estar conectados a la **misma red Wi-Fi**.
+
+## 💡 Comandos Útiles
+
+- `npx expo start -c`: Limpia el caché antes de iniciar.
+- `npx tsc --noEmit`: Verifica errores de TypeScript en todo el proyecto.
+- `npm run android`: Ejecuta en un emulador Android (si tienes Android Studio configurado).
+- `npm run ios`: Ejecuta en un simulador iOS (solo en macOS).
