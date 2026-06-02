@@ -80,7 +80,7 @@ export class PointsService {
   }
 
   async getMapPoints() {
-    const fixed = await this.pointsRepository.find({ where: { isActive: true, type: 'FIXED' } });
+    const fixed = await this.pointsRepository.find({ where: { isActive: true } });
     const activeMobiles = await this.mobilesService.findActiveUnits();
     
     const mobilePoints = activeMobiles

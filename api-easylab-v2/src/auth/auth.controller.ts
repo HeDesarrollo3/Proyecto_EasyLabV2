@@ -27,6 +27,12 @@ export class AuthController {
         return this.authService.verifyCode(body.patientId, body.code);
     }
 
+    @Post('resend-verification')
+    @HttpCode(HttpStatus.OK)
+    async resendVerification(@Body() body: { patientId: number }) {
+        return this.authService.resendVerificationEmail(body.patientId);
+    }
+
     @Post('forgot-password')
     @HttpCode(HttpStatus.OK)
     async forgotPassword(@Body('email') email: string) {

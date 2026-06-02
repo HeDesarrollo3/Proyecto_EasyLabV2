@@ -1,0 +1,223 @@
+# Unidades Móviles (Buses) — EasyLab v2
+# Público: GET /mobiles (app móvil, puntos activos)
+# Protegido (JWT Admin): CRUD /mobiles/units + PATCH /mobiles/location/:id
+---
+openapi: "3.0.3"
+info:
+  title: Unidades Móviles
+  description: >
+    Gestiona las unidades móviles (buses de donación) y su ubicación en
+    tiempo real. Los datos base se almacenan en `mobile_units`.
+    El endpoint público GET /mobiles se usa en el mapa de la app.
+  version: "1.0.0"
+servers:
+  - url: http://localhost:3000
+paths:
+  # ───────────── PÚBLICO ─────────────
+  /mobiles:
+    get:
+      summary: Unidades móviles activas (para el mapa público)
+      description: >
+        Retorna solo las unidades con `isActive = true`.
+        La app móvil las consume desde `GET /points/map`, que internamente
+        llama a `MobilesService.findActiveUnits()`.
+      tags:
+        - Mobiles
+      responses:
+        "200":
+          description: Lista de unidades activas
+  # ───────────── ADMIN (JWT) ─────────────
+  /mobiles/units:
+    get:
+      summary: Lista todas las unidades (admin)
+      tags:
+        - Mobiles Admin
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Todas las unidades (activas e inactivas)
+    post:
+      summary: Crea una nueva unidad móvil
+      tags:
+        - Mobiles Admin
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMobileUnit"
+      responses:
+        "201":
+          description: Unidad creada
+  /mobiles/units/{id}:
+    patch:
+      summary: Actualiza una unidad móvil
+      tags:
+        - Mobiles Admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMobileUnit"
+      responses:
+        "200":
+          description: Unidad actualizada
+    delete:
+      summary: Elimina una unidad móvil
+      tags:
+        - Mobiles Admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Unidad eliminada
+  /mobiles/location/{id}:
+    patch:
+      summary: Actualiza solo la ubicación de una unidad (usado por GPS tracker)
+      tags:
+        - Mobiles Admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LocationUpdate"
+      responses:
+        "200":
+          description: Ubicación actualizada
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    MobileUnit:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+          maxLength: 100
+        plate:
+          type: string
+          maxLength: 20
+        isActive:
+          type: boolean
+        gps_id:
+          type: string
+          nullable: true
+        latitude:
+          type: number
+          format: float
+          nullable: true
+        longitude:
+          type: number
+          format: float
+          nullable: true
+        last_address:
+          type: string
+          nullable: true
+        hours:
+          type: string
+          nullable: true
+        last_update:
+          type: string
+          format: date-time
+    CreateMobileUnit:
+      type: object
+      required:
+        - name
+        - plate
+      properties:
+        name:
+          type: string
+          example: "Bus Donación Norte"
+        plate:
+          type: string
+          example: "XYZ-123"
+        isActive:
+          type: boolean
+          default: true
+        gps_id:
+          type: string
+          nullable: true
+        latitude:
+          type: number
+          format: float
+          nullable: true
+        longitude:
+          type: number
+          format: float
+          nullable: true
+        last_address:
+          type: string
+          nullable: true
+        hours:
+          type: string
+          nullable: true
+          example: "8:00 AM - 4:00 PM"
+    UpdateMobileUnit:
+      type: object
+      properties:
+        name:
+          type: string
+        plate:
+          type: string
+        isActive:
+          type: boolean
+        gps_id:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        last_address:
+          type: string
+        hours:
+          type: string
+    LocationUpdate:
+      type: object
+      required:
+        - latitude
+        - longitude
+        - address
+      properties:
+        latitude:
+          type: number
+          format: float
+          example: 7.132
+        longitude:
+          type: number
+          format: float
+          example: -73.095
+        address:
+          type: string
+          example: "Cra 45 #12-34, Centro"

@@ -10,8 +10,8 @@ import {
     Platform,
     ActivityIndicator,
     RefreshControl,
-    StyleSheet
 } from 'react-native';
+
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
@@ -34,23 +34,28 @@ const Home: React.FC = () => {
     const router = useRouter();
     const { user } = useAuth();
     const { unreadCount } = useNotifications();
+
     const [activeBanner, setActiveBanner] = useState(0);
     const [isFabVisible, setIsFabVisible] = useState(true);
     const [banners, setBanners] = useState<Banner[]>([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
+
     const lastScrollY = useRef(0);
 
     const fetchBanners = useCallback(async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/banners`);
             const result = await response.json();
+
             const data = result.data || result;
+
             if (Array.isArray(data)) {
                 setBanners(data);
             }
         } catch (error) {
             console.error("Error fetching banners:", error);
+
             setBanners([
                 {
                     id: 1,
@@ -80,6 +85,7 @@ const Home: React.FC = () => {
             const timer = setInterval(() => {
                 setActiveBanner((prev) => (prev + 1) % banners.length);
             }, 5000);
+
             return () => clearInterval(timer);
         }
     }, [banners.length]);
@@ -90,15 +96,15 @@ const Home: React.FC = () => {
     }, [fetchBanners]);
 
     const colorStyles: Record<string, { bg: string, text: string }> = {
-        blue: { bg: '#dbeafe', text: '#2563eb' },
-        indigo: { bg: '#e0e7ff', text: '#4f46e5' },
-        orange: { bg: '#ffedd5', text: '#ea580c' },
-        purple: { bg: '#f3e8ff', text: '#9333ea' },
-        pink: { bg: '#fce7f3', text: '#db2777' },
-        red: { bg: '#fee2e2', text: '#dc2626' },
-        rose: { bg: '#ffe4e6', text: '#e11d48' },
-        emerald: { bg: '#d1fae5', text: '#059669' },
-        amber: { bg: '#fef3c7', text: '#d97706' },
+        blue: { bg: 'bg-blue-100', text: '#2563eb' },
+        indigo: { bg: 'bg-indigo-100', text: '#4f46e5' },
+        orange: { bg: 'bg-orange-100', text: '#ea580c' },
+        purple: { bg: 'bg-purple-100', text: '#9333ea' },
+        pink: { bg: 'bg-pink-100', text: '#db2777' },
+        red: { bg: 'bg-red-100', text: '#dc2626' },
+        rose: { bg: 'bg-rose-100', text: '#e11d48' },
+        emerald: { bg: 'bg-emerald-100', text: '#059669' },
+        amber: { bg: 'bg-amber-100', text: '#d97706' },
     };
 
     const labServices = [
@@ -117,73 +123,106 @@ const Home: React.FC = () => {
     ];
 
     return (
-        <SafeAreaView style={{ flex: 1, backgroundColor: '#f8fafc' }}>
+        <SafeAreaView className="flex-1 bg-slate-50">
             <StatusBar barStyle={Platform.OS === 'ios' ? 'dark-content' : 'default'} />
 
-            {/* Header */}
-            <View style={{ backgroundColor: 'white', borderBottomWidth: 1, borderBottomColor: '#f1f5f9', paddingBottom: 16 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24, paddingVertical: 12 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                        <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: '#f8fafc', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#f1f5f9' }}>
-                            <Image source={APP_ASSETS.LOGO_CIRCULAR} style={{ width: 28, height: 28 }} resizeMode="contain" />
+            {/* HEADER */}
+            <View className="bg-white border-b border-slate-100 pb-4">
+                <View className="flex-row items-center justify-between px-6 py-3">
+
+                    <View className="flex-row items-center gap-3">
+                        <View className="w-10 h-10 rounded-xl bg-slate-50 items-center justify-center border border-slate-100">
+                            <Image
+                                source={APP_ASSETS.LOGO_CIRCULAR}
+                                className="w-7 h-7"
+                                resizeMode="contain"
+                            />
                         </View>
+
                         <View>
-                            <Text style={{ fontSize: 11, color: '#94a3b8', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 2 }}>Bienvenido a EasyLab</Text>
-                            <Text style={{ fontSize: 18, fontWeight: '900', color: '#1e293b' }}>{user?.firstName || 'Invitado'} 👋</Text>
+                            <Text className="text-[11px] text-slate-400 font-bold uppercase tracking-[2px]">
+                                Bienvenido a EasyLab
+                            </Text>
+
+                            <Text className="text-lg font-black text-slate-800">
+                                {user?.firstName || 'Invitado'} 👋
+                            </Text>
                         </View>
                     </View>
-                    <TouchableOpacity 
+
+                    <TouchableOpacity
                         onPress={() => router.push('/notifications')}
-                        style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#f8fafc', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#f1f5f9' }}
+                        className="w-10 h-10 rounded-full bg-slate-50 items-center justify-center relative border border-slate-100"
                     >
-                        <MaterialIcons name="notifications-none" size={24} color="#64748b" />
+                        <MaterialIcons
+                            name="notifications-none"
+                            size={24}
+                            color="#64748b"
+                        />
+
                         {unreadCount > 0 && (
-                            <View style={{ position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, backgroundColor: '#dc2626', borderRadius: 9, borderWidth: 2, borderColor: 'white', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 }}>
-                                <Text style={{ color: 'white', fontSize: 8, fontWeight: 'bold' }}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
+                            <View className="absolute -top-1 -right-1 min-w-[18px] h-[18px] bg-red-600 rounded-full border-2 border-white items-center justify-center px-1">
+                                <Text className="text-white text-[8px] font-bold">
+                                    {unreadCount > 99 ? '99+' : unreadCount}
+                                </Text>
                             </View>
                         )}
                     </TouchableOpacity>
                 </View>
 
-                {/* Banners Pro */}
-                <View style={{ paddingHorizontal: 24, marginTop: 12 }}>
+                {/* BANNERS */}
+                <View className="px-6 mt-2">
+
                     {loading ? (
-                        <View style={{ height: 180, borderRadius: 28, backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' }}>
+                        <View className="h-48 rounded-[28px] bg-slate-100 items-center justify-center">
                             <ActivityIndicator color="#dc2626" />
                         </View>
                     ) : (
                         <View>
-                            <View style={{ height: 180, borderRadius: 28, overflow: 'hidden', backgroundColor: '#1e293b', elevation: 8, shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.2, shadowRadius: 10 }}>
+
+                            <View className="relative h-48 rounded-[28px] overflow-hidden bg-slate-800">
+
                                 <Image
-                                    source={{ uri: banners[activeBanner]?.imageUrl.startsWith('http') ? banners[activeBanner].imageUrl : `${API_BASE_URL}${banners[activeBanner]?.imageUrl}` }}
-                                    style={{ width: '100%', height: '100%' }}
+                                    source={{
+                                        uri:
+                                            banners[activeBanner]?.imageUrl?.startsWith('http')
+                                                ? banners[activeBanner].imageUrl
+                                                : `${API_BASE_URL}${banners[activeBanner]?.imageUrl}`
+                                    }}
+                                    className="w-full h-full"
                                     resizeMode="cover"
                                 />
+
                                 <LinearGradient
-                                    colors={['transparent', 'rgba(0,0,0,0.8)']}
-                                    style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '40%', padding: 20, justifyContent: 'flex-end' }}
+                                    colors={['transparent', 'rgba(0,0,0,0.7)']}
+                                    start={{ x: 0.5, y: 0.4 }}
+                                    end={{ x: 0.5, y: 1 }}
+                                    className="absolute inset-0 justify-end p-5"
                                 >
                                     {banners[activeBanner]?.tag && (
-                                        <View style={{ backgroundColor: '#dc2626', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, marginBottom: 8, alignSelf: 'flex-start' }}>
-                                            <Text style={{ color: 'white', fontSize: 9, fontVariant: ['small-caps'], fontWeight: '900', letterSpacing: 1 }}>{banners[activeBanner].tag}</Text>
+                                        <View className="bg-red-600 px-3 py-1 rounded-lg mb-2 self-start">
+                                            <Text className="text-white text-[10px] font-black uppercase tracking-widest">
+                                                {banners[activeBanner].tag}
+                                            </Text>
                                         </View>
                                     )}
-                                    <Text style={{ color: 'white', fontSize: 18, fontWeight: '900', letterSpacing: -0.5 }}>{banners[activeBanner]?.title}</Text>
+
+                                    <Text className="text-white text-xl font-black">
+                                        {banners[activeBanner]?.title}
+                                    </Text>
                                 </LinearGradient>
                             </View>
-                            
-                            {/* Indicadores (Dots) */}
+
                             {banners.length > 1 && (
-                                <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 12 }}>
+                                <View className="flex-row justify-center gap-2 mt-3">
                                     {banners.map((_, i) => (
-                                        <View 
-                                            key={i} 
-                                            style={{ 
-                                                width: i === activeBanner ? 18 : 6, 
-                                                height: 6, 
-                                                borderRadius: 3, 
-                                                backgroundColor: i === activeBanner ? '#dc2626' : '#e2e8f0',
-                                            }} 
+                                        <View
+                                            key={i}
+                                            className={`h-1.5 rounded-full ${
+                                                i === activeBanner
+                                                    ? 'w-6 bg-red-600'
+                                                    : 'w-2 bg-slate-300'
+                                            }`}
                                         />
                                     ))}
                                 </View>
@@ -194,75 +233,100 @@ const Home: React.FC = () => {
             </View>
 
             <ScrollView
-                style={{ flex: 1 }}
+                className="flex-1"
+                showsVerticalScrollIndicator={false}
                 contentContainerStyle={{ paddingBottom: 120, paddingTop: 20 }}
-                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#dc2626']} />}
-                onScroll={(e) => {
-                    const currentY = e.nativeEvent.contentOffset.y;
-                    if (currentY > lastScrollY.current && currentY > 100 && isFabVisible) setIsFabVisible(false);
-                    else if (currentY < lastScrollY.current && !isFabVisible) setIsFabVisible(true);
+                refreshControl={
+                    <RefreshControl
+                        refreshing={refreshing}
+                        onRefresh={onRefresh}
+                        colors={['#dc2626']}
+                    />
+                }
+                scrollEventThrottle={16}
+                onScroll={(event) => {
+                    const currentY = event.nativeEvent.contentOffset.y;
+
+                    if (
+                        currentY > lastScrollY.current &&
+                        currentY > 100 &&
+                        isFabVisible
+                    ) {
+                        setIsFabVisible(false);
+                    } else if (
+                        currentY < lastScrollY.current &&
+                        !isFabVisible
+                    ) {
+                        setIsFabVisible(true);
+                    }
+
                     lastScrollY.current = currentY;
                 }}
             >
-                {/* Servicios */}
-                <View style={{ paddingHorizontal: 24, marginBottom: 32 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 20 }}>
-                        <View style={{ width: 4, height: 16, backgroundColor: '#3b82f6', borderRadius: 2 }} />
-                        <Text style={{ fontSize: 12, fontWeight: '900', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 2 }}>Servicios Laboratorio</Text>
+
+                {/* SERVICIOS */}
+                <View className="px-6 mb-8">
+
+                    <View className="flex-row items-center gap-2 mb-5">
+                        <View className="w-1 h-4 bg-blue-500 rounded-full" />
+
+                        <Text className="text-[12px] font-black text-slate-400 uppercase tracking-[2px]">
+                            Servicios Laboratorio
+                        </Text>
                     </View>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+
+                    <View className="flex-row flex-wrap justify-between">
                         {labServices.map((service) => (
                             <TouchableOpacity
                                 key={service.label}
                                 onPress={() => router.push(service.path as any)}
-                                style={{ width: '48%', backgroundColor: 'white', padding: 20, borderRadius: 24, marginBottom: 16, borderWidth: 1, borderColor: '#f1f5f9' }}
+                                className="w-[48%] bg-white p-5 rounded-[24px] mb-4 border border-slate-100"
                             >
-                                <View style={{ width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginBottom: 12, backgroundColor: colorStyles[service.color].bg }}>
-                                    <MaterialIcons name={service.icon as any} size={26} color={colorStyles[service.color].text} />
+                                <View className={`w-12 h-12 rounded-2xl items-center justify-center mb-3 ${colorStyles[service.color].bg}`}>
+                                    <MaterialIcons
+                                        name={service.icon as any}
+                                        size={26}
+                                        color={colorStyles[service.color].text}
+                                    />
                                 </View>
-                                <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#1e293b' }}>{service.label}</Text>
+
+                                <Text className="text-[15px] font-bold text-slate-800">
+                                    {service.label}
+                                </Text>
                             </TouchableOpacity>
                         ))}
                     </View>
                 </View>
 
-                {/* Publicidad */}
-                <View style={{ marginBottom: 32 }}>
-                    <View style={{ paddingHorizontal: 24, marginBottom: 20 }}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                            <View style={{ width: 4, height: 16, backgroundColor: '#f59e0b', borderRadius: 2 }} />
-                            <Text style={{ fontSize: 12, fontWeight: '900', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 2 }}>Publicidad y Ofertas</Text>
-                        </View>
-                    </View>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingLeft: 24, paddingRight: 8 }}>
-                        {[1, 2, 3].map((item) => (
-                            <TouchableOpacity key={item} style={{ marginRight: 16, width: 280, height: 140, borderRadius: 24, overflow: 'hidden', backgroundColor: 'white', borderWidth: 1, borderColor: '#f1f5f9' }}>
-                                <Image source={{ uri: `https://picsum.photos/seed/lab${item}/400/200` }} style={{ width: '100%', height: '100%' }} />
-                                <LinearGradient colors={['transparent', 'rgba(0,0,0,0.4)']} style={{ position: 'absolute', inset: 0, padding: 16, justifyContent: 'flex-end' }}>
-                                    <Text style={{ color: 'white', fontWeight: '900', fontSize: 18 }}>Promo Especial {item}</Text>
-                                </LinearGradient>
-                            </TouchableOpacity>
-                        ))}
-                    </ScrollView>
-                </View>
+                {/* BANCO DE SANGRE */}
+                <View className="px-6">
 
-                {/* Banco de Sangre */}
-                <View style={{ paddingHorizontal: 24 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 20 }}>
-                        <View style={{ width: 4, height: 16, backgroundColor: '#ef4444', borderRadius: 2 }} />
-                        <Text style={{ fontSize: 12, fontWeight: '900', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 2 }}>Banco de Sangre</Text>
+                    <View className="flex-row items-center gap-2 mb-5">
+                        <View className="w-1 h-4 bg-red-500 rounded-full" />
+
+                        <Text className="text-[12px] font-black text-slate-400 uppercase tracking-[2px]">
+                            Banco de Sangre
+                        </Text>
                     </View>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+
+                    <View className="flex-row flex-wrap justify-between">
                         {bloodBankServices.map((service) => (
                             <TouchableOpacity
                                 key={service.label}
                                 onPress={() => router.push(service.path as any)}
-                                style={{ width: '48%', backgroundColor: 'white', padding: 20, borderRadius: 24, marginBottom: 16, borderWidth: 1, borderColor: '#f1f5f9' }}
+                                className="w-[48%] bg-white p-5 rounded-[24px] mb-4 border border-slate-100"
                             >
-                                <View style={{ width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginBottom: 12, backgroundColor: colorStyles[service.color].bg }}>
-                                    <MaterialIcons name={service.icon as any} size={26} color={colorStyles[service.color].text} />
+                                <View className={`w-12 h-12 rounded-2xl items-center justify-center mb-3 ${colorStyles[service.color].bg}`}>
+                                    <MaterialIcons
+                                        name={service.icon as any}
+                                        size={26}
+                                        color={colorStyles[service.color].text}
+                                    />
                                 </View>
-                                <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#1e293b' }}>{service.label}</Text>
+
+                                <Text className="text-[15px] font-bold text-slate-800">
+                                    {service.label}
+                                </Text>
                             </TouchableOpacity>
                         ))}
                     </View>
@@ -273,10 +337,25 @@ const Home: React.FC = () => {
             {isFabVisible && (
                 <TouchableOpacity
                     onPress={() => router.push('/new-order-1')}
-                    style={{ position: 'absolute', bottom: 32, right: 24, left: 24, height: 64, backgroundColor: '#dc2626', borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, shadowColor: '#dc2626', shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.3, shadowRadius: 20, elevation: 10 }}
+                    activeOpacity={0.9}
+                    className="absolute bottom-8 right-6 left-6 flex-row items-center justify-center py-5 bg-red-600 rounded-[24px]"
+                    style={{
+                        shadowColor: '#dc2626',
+                        shadowOffset: { width: 0, height: 10 },
+                        shadowOpacity: 0.3,
+                        shadowRadius: 20,
+                        elevation: 12,
+                    }}
                 >
-                    <Ionicons name="add-circle" size={24} color="white" />
-                    <Text style={{ color: 'white', fontWeight: '900', fontSize: 16, textTransform: 'uppercase', letterSpacing: 2 }}>Nueva Orden</Text>
+                    <Ionicons
+                        name="add-circle"
+                        size={24}
+                        color="white"
+                    />
+
+                    <Text className="text-white font-black text-base ml-3 uppercase tracking-widest">
+                        Nueva Orden
+                    </Text>
                 </TouchableOpacity>
             )}
         </SafeAreaView>

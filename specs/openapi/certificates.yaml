@@ -1,0 +1,132 @@
+# Certificado / Carnet de Donante — EasyLab v2
+---
+openapi: "3.0.3"
+info:
+  title: Certificados y Carnet de Donante
+  description: >
+    Genera certificados de donación en PDF (actual) y propone endpoint
+    futuro para carnet digital de donante. El certificado actual se genera
+    con PDFKit usando plantillas PNG de fondo.
+  version: "1.0.0"
+servers:
+  - url: http://localhost:3000
+paths:
+  # ───────────── ACTUAL ─────────────
+  /certificates/donation:
+    post:
+      summary: Genera certificado de donación en PDF
+      description: >
+        Recibe los datos del donante y la donación, y devuelve un PDF.
+        Usa plantillas en `assets/templates/` (clasico.png, oro.png, hemoclasificacion.png).
+        El PDF se envía como attachment.
+      tags:
+        - Certificates
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CertificateRequest"
+      responses:
+        "200":
+          description: PDF binario del certificado
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+  # ───────────── FUTURO: CARNET DIGITAL ─────────────
+  /donor-card:
+    post:
+      summary: Genera carnet digital de donante (propuesto)
+      description: >
+        A diferencia del certificado (que comprueba una donación específica),
+        el carnet digital refleja el historial del donante: número total de
+        donaciones, última donación, tipo de sangre, y estado "Activo"/"Suspendido".
+        Se genera como imagen PNG o PDF tamaño carnet (85.6 x 53.98 mm).
+      tags:
+        - Donor Card
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DonorCardRequest"
+      responses:
+        "200":
+          description: Imagen/PDF del carnet digital
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+components:
+  schemas:
+    CertificateRequest:
+      type: object
+      required:
+        - donorInfo
+        - donationInfo
+        - type
+      properties:
+        donorInfo:
+          type: object
+          description: Datos del donante desde Tharsis
+          properties:
+            nombrecompleto:
+              type: string
+              example: "CARLOS ANDRES PEREZ"
+            idtipodocumento:
+              type: string
+              example: "CC"
+            numerodocumento:
+              type: string
+              example: "1098765432"
+            abo:
+              type: string
+              enum: ["A", "B", "AB", "0"]
+              example: "O"
+            rh:
+              type: string
+              enum: ["+", "-"]
+              example: "+"
+        donationInfo:
+          type: object
+          properties:
+            fecha:
+              type: string
+              example: "15/03/2026"
+        type:
+          type: string
+          enum: [clasico, oro, hemoclasificacion]
+          default: clasico
+          description: Plantilla visual del certificado
+    DonorCardRequest:
+      type: object
+      description: Datos para generar el carnet digital (propuesto)
+      required:
+        - patientId
+      properties:
+        patientId:
+          type: integer
+          description: ID del paciente desde la tabla Patients
+        fullName:
+          type: string
+          example: "Carlos Andrés Pérez"
+        identification:
+          type: string
+          example: "CC 1098765432"
+        bloodType:
+          type: string
+          example: "O+"
+        totalDonations:
+          type: integer
+          example: 12
+        lastDonation:
+          type: string
+          format: date
+          example: "2026-05-15"
+        status:
+          type: string
+          enum: [Activo, Suspendido]
+          default: Activo

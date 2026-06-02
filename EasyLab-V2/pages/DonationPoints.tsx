@@ -50,12 +50,13 @@ const DonationPoints: React.FC = () => {
       const data = json.data || json;
 
       if (Array.isArray(data)) {
-        setPoints(
-          data.map((p: any) => ({
+        const activePoints = data
+          .filter((p: any) => p.isActive !== false && (p.type === 'MOBILE' || p.type === 'FIXED'))
+          .map((p: any) => ({
             ...p,
-            status: p.isActive !== false ? 'Abierto' : 'Cerrado',
-          }))
-        );
+            status: 'Abierto',
+          }));
+        setPoints(activePoints);
       }
     } catch (err) {
       console.error(err);
@@ -116,29 +117,31 @@ const DonationPoints: React.FC = () => {
           )}
 
           {points
-  .filter(p => p.type === 'MOBILE' || p.type === 'FIXED')
-   .slice(0, 5)
-  .map((point) => (
-    <Marker
-      key={point.id}
-      coordinate={{
-        latitude: point.latitude,
-        longitude: point.longitude,
-      }}
-      onPress={() => setSelectedPoint(point)}
-    >
-      {point.type === 'MOBILE' ? (
-        <MaterialIcons name="directions-bus" size={35} color="#2563eb" />
-      ) : (
-        <MaterialIcons name="location-pin" size={35} color="#dc2626" />
-      )}
-      <Callout tooltip>
-        <View style={styles.callout}>
-          <Text style={styles.calloutTitle}>{point.name}</Text>
-          <Text style={styles.calloutText}>{point.address}</Text>
-        </View>
-      </Callout>
-    </Marker>
+            .filter(p => p.type === 'MOBILE' || p.type === 'FIXED')
+            .map((point) => (
+              <Marker
+                key={point.id}
+                coordinate={{
+                  latitude: point.latitude,
+                  longitude: point.longitude,
+                }}
+                onPress={() => setSelectedPoint(point)}
+                onCalloutPress={() => setSelectedPoint(point)}
+              >
+                <View style={{ padding: 5 }}>
+                  {point.type === 'MOBILE' ? (
+                    <MaterialIcons name="directions-bus" size={45} color="#2563eb" />
+                  ) : (
+                    <MaterialIcons name="location-pin" size={30} color="#dc2626" />
+                  )}
+                </View>
+                <Callout tooltip>
+                  <View style={styles.callout}>
+                    <Text style={styles.calloutTitle}>{point.name}</Text>
+                    <Text style={styles.calloutText}>{point.address}</Text>
+                  </View>
+                </Callout>
+              </Marker>
   ))}
         </MapView>
       )}

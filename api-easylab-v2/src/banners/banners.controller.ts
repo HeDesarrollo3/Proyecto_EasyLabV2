@@ -7,7 +7,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { BannersService } from './banners.service';
 import { diskStorage } from 'multer';
 import { extname } from 'path';
-import * as sharp from 'sharp';
+import sharp from 'sharp';
 import { existsSync, mkdirSync, unlinkSync, renameSync } from 'fs';
 import { join } from 'path';
 

@@ -20,7 +20,7 @@ import { APP_ASSETS } from '../constants/Config';
 const VerifyEmail: React.FC = () => {
     const router = useRouter();
     const { id } = useLocalSearchParams<{ id?: string }>(); // Para cuando viene de Login
-    const { registerData, verifyEmail, forgotPassword } = useAuth();
+    const { registerData, verifyEmail, resendVerificationEmail } = useAuth();
     
     // El ID numérico puede venir por URL (desde Login) o desde el estado de registro
     const patientIdStr = id || String(registerData.patientId || '');
@@ -102,21 +102,23 @@ const VerifyEmail: React.FC = () => {
     const handleResend = async () => {
         if (timer > 0 || isLoading) return;
 
-        // Si tenemos el email disponible lo usamos para reenviar
-        if (registerData.email) {
-            setIsLoading(true);
-            // Reutilizamos forgotPassword ya que internamente genera y envía un OTP
-            // O podrías tener un endpoint específico si el API lo permite
-            await forgotPassword(registerData.email);
-            setIsLoading(false);
-            
+        if (!finalPatientId) {
+            Alert.alert("Error", "No pudimos identificar tu cuenta. Intenta iniciar sesión de nuevo.");
+            router.replace('/login');
+            return;
+        }
+
+        setIsLoading(true);
+        const result = await resendVerificationEmail(finalPatientId);
+        setIsLoading(false);
+
+        if (result.success) {
             setTimer(60);
             setCode(['', '', '', '', '', '']);
             inputRefs.current[0]?.focus();
-            Alert.alert("Código Reenviado", "Hemos enviado un nuevo código a tu correo electrónico.");
+            Alert.alert("Código Reenviado", result.message || "Hemos enviado un nuevo código a tu correo electrónico.");
         } else {
-            Alert.alert("Error", "No pudimos encontrar tu correo. Por favor intenta registrarte de nuevo.");
-            router.replace('/register-1');
+            Alert.alert("Error", result.message || "No se pudo reenviar el código.");
         }
     };
 

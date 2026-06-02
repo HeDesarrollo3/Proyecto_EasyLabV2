@@ -1,0 +1,94 @@
+# Notificaciones Push — EasyLab v2
+---
+openapi: "3.0.3"
+info:
+  title: Notificaciones
+  description: >
+    Envío masivo de notificaciones a través de WebSockets (Socket.IO).
+    El admin web compone el mensaje, el backend lo emite a todos los
+    clientes conectados (app móvil) y lo guarda en `notifications_log`.
+  version: "1.0.0"
+servers:
+  - url: http://localhost:3000
+paths:
+  # ───────────── PÚBLICO ─────────────
+  /notifications/history:
+    get:
+      summary: Historial de notificaciones enviadas
+      description: >
+        Retorna todas las notificaciones enviadas, ordenadas por fecha descendente.
+        Usado por el admin web para mostrar el historial.
+      tags:
+        - Notifications
+      responses:
+        "200":
+          description: Lista de notificaciones
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NotificationLog"
+  # ───────────── ADMIN (JWT) ─────────────
+  /notifications/send:
+    post:
+      summary: Envía una notificación a todos los usuarios conectados
+      description: >
+        Emite el evento `new_notification` vía Socket.IO a todos los clientes
+        conectados y guarda un registro en `notifications_log`.
+      tags:
+        - Notifications Admin
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendNotificationInput"
+      responses:
+        "201":
+          description: Notificación enviada
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    NotificationLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+          maxLength: 100
+          example: "Jornada de Donación"
+        body:
+          type: string
+          example: "Este sábado estaremos en el parque principal de 8am a 2pm."
+        target:
+          type: string
+          default: "ALL"
+          example: "ALL"
+        sentAt:
+          type: string
+          format: date-time
+    SendNotificationInput:
+      type: object
+      required:
+        - title
+        - body
+      properties:
+        title:
+          type: string
+          maxLength: 100
+          example: "¡Gran Jornada de Donación!"
+        body:
+          type: string
+          example: "Te esperamos este sábado en la sede principal."
+        target:
+          type: string
+          default: "ALL"
+          example: "ALL"

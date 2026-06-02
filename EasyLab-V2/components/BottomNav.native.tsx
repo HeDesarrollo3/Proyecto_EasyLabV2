@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface BottomNavProps {
     activePath: string;
@@ -9,6 +10,7 @@ interface BottomNavProps {
 
 const BottomNav: React.FC<BottomNavProps> = ({ activePath }) => {
     const router = useRouter();
+    const insets = useSafeAreaInsets();
 
     const navItems = [
         { label: 'Inicio', icon: 'home', path: '/home' },
@@ -18,9 +20,16 @@ const BottomNav: React.FC<BottomNavProps> = ({ activePath }) => {
     ];
 
     return (
-        <View className="absolute bottom-0 left-0 right-0 bg-white/90 dark:bg-slate-900/90 border-t border-slate-200 dark:border-slate-800 flex-row justify-around items-center h-20 px-4 pb-4">
+        <View
+            className="absolute bottom-0 left-0 right-0 bg-white/95 dark:bg-slate-950/95 border-t border-slate-100 dark:border-slate-800 flex-row justify-around items-center px-4"
+            style={{
+                paddingTop: 12,
+                paddingBottom: insets.bottom > 0 ? insets.bottom + 8 : 16,
+            }}
+        >
             {navItems.map((item) => {
                 const isActive = activePath === item.path;
+
                 return (
                     <TouchableOpacity
                         key={item.path}
@@ -32,7 +41,14 @@ const BottomNav: React.FC<BottomNavProps> = ({ activePath }) => {
                             size={24}
                             color={isActive ? '#3b82f6' : '#94a3b8'}
                         />
-                        <Text className={`text-[10px] ${isActive ? 'font-bold text-blue-600' : 'font-medium text-slate-400'}`}>
+
+                        <Text
+                            className={`text-[10px] ${
+                                isActive
+                                    ? 'font-bold text-blue-600'
+                                    : 'font-medium text-slate-400'
+                            }`}
+                        >
                             {item.label}
                         </Text>
                     </TouchableOpacity>

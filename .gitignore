@@ -1,14 +1,19 @@
 # Dependencies
+**/node_modules/
 node_modules/
 
 # Builds
+**/dist/
+**/build/
 dist/
 build/
 
 # Expo
+**/.expo/
 .expo/
 
 # Environment
+**/.env
 .env
 .env.*
 
@@ -19,8 +24,11 @@ build/
 .DS_Store
 Thumbs.db
 
-# VSCode
+# VSCode/IDE
 .vscode/
+.idea/
+*.suo
+*.user
 
 # Coverage
 coverage/
@@ -28,3 +36,7 @@ coverage/
 # Temp
 tmp/
 temp/
+
+# Temporary office files
+~$*
+**/~$*

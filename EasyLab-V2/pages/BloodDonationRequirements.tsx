@@ -63,14 +63,13 @@ const BloodDonationRequirements: React.FC = () => {
         return requirements.filter(req => {
             const matchesCategory = req.category === selectedCategory;
             const matchesSearch = req.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                                req.subtitle.toLowerCase().includes(searchQuery.toLowerCase());
+                                 req.subtitle.toLowerCase().includes(searchQuery.toLowerCase());
             return matchesCategory && matchesSearch;
         });
     }, [requirements, selectedCategory, searchQuery]);
 
     return (
         <SafeAreaView style={styles.safeArea}>
-            {/* Header */}
             <View style={styles.header}>
                 <View style={styles.headerTop}>
                     <View style={styles.headerLeft}>
@@ -93,7 +92,6 @@ const BloodDonationRequirements: React.FC = () => {
                     </TouchableOpacity>
                 </View>
 
-                {/* Buscador */}
                 <View style={styles.searchContainer}>
                     <View style={styles.searchIcon}>
                         <MaterialIcons name="search" size={20} color="#94a3b8" />
@@ -113,7 +111,6 @@ const BloodDonationRequirements: React.FC = () => {
                 contentContainerStyle={{ paddingBottom: 100 }}
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#dc2626']} />}
             >
-                {/* Selector de Categorías */}
                 <View style={styles.categoriesWrapper}>
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20 }}>
                         {CATEGORIES.map(cat => {
@@ -143,7 +140,6 @@ const BloodDonationRequirements: React.FC = () => {
                 </View>
 
                 <View style={styles.content}>
-                    {/* Tarjeta Informativa Proceso (Solo General) */}
                     {selectedCategory === 'General' && !searchQuery && (
                         <View style={styles.infoCard}>
                             <View style={styles.infoCardHeader}>

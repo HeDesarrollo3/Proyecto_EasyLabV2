@@ -12,7 +12,6 @@ import {
 import { View, Animated, StyleSheet } from 'react-native';
 import SimpleLoading from '../components/SimpleLoading';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-
 import { NotificationProvider } from '../context/NotificationContext';
 
 function NavigationGuard({ children }: { children: React.ReactNode }) {

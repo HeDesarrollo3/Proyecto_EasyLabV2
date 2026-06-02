@@ -24,6 +24,7 @@ interface DonationItem {
     status: string; // 'Exitosa' | 'Rechazada'
     observation?: string;
     rawDate: Date;
+    isPreDonation?: boolean;
 }
 
 const CategoryCard = ({ title, icon, colorClass, items, expanded, onToggle, navToDetail }: any) => {

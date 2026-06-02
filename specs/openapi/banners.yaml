@@ -1,0 +1,156 @@
+# Banners Publicitarios — EasyLab v2
+---
+openapi: "3.0.3"
+info:
+  title: Banners
+  description: >
+    Gestiona las imágenes promocionales que aparecen en el carrusel
+    de la app móvil. Almacenadas en `banners` con imagen procesada
+    (1024x512, 2:1) mediante Sharp.
+  version: "1.0.0"
+servers:
+  - url: http://localhost:3000
+paths:
+  # ───────────── PÚBLICO ─────────────
+  /banners:
+    get:
+      summary: Banners activos (para la app móvil)
+      description: Retorna solo banners con `isActive = true`, ordenados por `sort_order ASC`.
+      tags:
+        - Banners
+      responses:
+        "200":
+          description: Lista de banners activos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Banner"
+  # ───────────── ADMIN (JWT) ─────────────
+  /banners/admin:
+    get:
+      summary: Todos los banners (admin)
+      tags:
+        - Banners Admin
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Lista completa de banners
+  /banners:
+    post:
+      summary: Crea un banner con imagen
+      tags:
+        - Banners Admin
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - title
+                - image
+              properties:
+                title:
+                  type: string
+                  maxLength: 100
+                  example: "Jornada de Donación"
+                image:
+                  type: string
+                  format: binary
+                  description: "Imagen recomendada 1024x512px (se redimensiona a 2:1 con Sharp)"
+                linkUrl:
+                  type: string
+                  format: uri
+                  nullable: true
+                  example: "https://easylab.co/donar"
+                order:
+                  type: integer
+                  default: 0
+                isActive:
+                  type: boolean
+                  default: true
+      responses:
+        "201":
+          description: Banner creado
+  /banners/{id}:
+    patch:
+      summary: Actualiza datos del banner (sin imagen)
+      tags:
+        - Banners Admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateBannerInput"
+      responses:
+        "200":
+          description: Banner actualizado
+    delete:
+      summary: Elimina un banner
+      tags:
+        - Banners Admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Banner eliminado
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Banner:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+          maxLength: 100
+        imageUrl:
+          type: string
+          description: "Ruta relativa, ej: /uploads/banners/1715000000-123456789.jpg"
+        linkUrl:
+          type: string
+          nullable: true
+        isActive:
+          type: boolean
+        order:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+    UpdateBannerInput:
+      type: object
+      properties:
+        title:
+          type: string
+        linkUrl:
+          type: string
+          nullable: true
+        order:
+          type: integer
+        isActive:
+          type: boolean

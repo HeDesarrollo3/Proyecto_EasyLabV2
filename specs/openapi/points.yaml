@@ -1,0 +1,252 @@
+# Puntos de Donación — EasyLab v2
+# Público: GET /points/map (app móvil)
+# Protegido (JWT Admin): CRUD /points (admin web)
+---
+openapi: "3.0.3"
+info:
+  title: Puntos de Donación
+  description: |
+    Gestiona puntos fijos (sedes) y móviles (buses) que aparecen en el mapa
+    de la app móvil. Los puntos fijos se almacenan en `donation_points`.
+    Los móviles se almacenan en `mobile_units` y el endpoint /points/map los combina.
+  version: "1.0.0"
+servers:
+  - url: http://localhost:3000
+paths:
+  # ─────────────────── PÚBLICO ───────────────────
+  /points/map:
+    get:
+      summary: Retorna todos los puntos activos para el mapa (fijos + móviles con ubicación)
+      description: >
+        Combina `donation_points` (FIXED) con `mobile_units` (MOBILE) que tengan
+        latitud/longitud definida y `isActive = true`. Usado por la app móvil en
+        `pages/DonationPoints.tsx`.
+      tags:
+        - Points
+      responses:
+        "200":
+          description: Lista combinada de puntos activos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MapPoint"
+  # ─────────────────── ADMIN (JWT) ───────────────────
+  /points/admin:
+    get:
+      summary: Lista todos los puntos fijos (para admin web)
+      description: Incluye activos e inactivos. Usado por EasyLabAdmin `DonationPoints.tsx`.
+      tags:
+        - Points Admin
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Lista completa de puntos fijos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DonationPoint"
+  /points:
+    post:
+      summary: Crea un nuevo punto de donación fijo
+      tags:
+        - Points Admin
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePointInput"
+      responses:
+        "201":
+          description: Punto creado
+    patch:
+      summary: Actualiza un punto de donación fijo
+      tags:
+        - Points Admin
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePointInput"
+      responses:
+        "200":
+          description: Punto actualizado
+  /points/{id}:
+    patch:
+      summary: Actualiza un punto fijo por ID
+      tags:
+        - Points Admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePointInput"
+      responses:
+        "200":
+          description: Punto actualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DonationPoint"
+    delete:
+      summary: Elimina un punto fijo por ID
+      tags:
+        - Points Admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Punto eliminado
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    MapPoint:
+      type: object
+      description: Punto mostrado en el mapa de la app móvil (fijo o móvil)
+      properties:
+        id:
+          oneOf:
+            - type: integer
+            - type: string
+          example: "mobile-3"
+          description: "Si es móvil, el id tiene formato `mobile-{id}`"
+        name:
+          type: string
+          example: "Sede principal Bucaramanga"
+        plate:
+          type: string
+          example: "XYZ-123"
+          description: Solo para móviles
+        address:
+          type: string
+          example: "Carrera 34 #52-10"
+        latitude:
+          type: number
+          format: float
+          example: 7.119
+        longitude:
+          type: number
+          format: float
+          example: -73.122
+        hours:
+          type: string
+          example: "8:00 AM - 4:00 PM"
+        type:
+          type: string
+          enum: [FIXED, MOBILE]
+          example: FIXED
+    DonationPoint:
+      type: object
+      description: Punto fijo en base de datos (tabla `donation_points`)
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+          maxLength: 100
+        address:
+          type: string
+          maxLength: 255
+        latitude:
+          type: number
+          format: float
+        longitude:
+          type: number
+          format: float
+        phone:
+          type: string
+          nullable: true
+        hours:
+          type: string
+          nullable: true
+        type:
+          type: string
+          enum: [FIXED, MOBILE]
+        isActive:
+          type: boolean
+    CreatePointInput:
+      type: object
+      required:
+        - name
+        - address
+        - latitude
+        - longitude
+        - type
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          example: "Sede Norte"
+        address:
+          type: string
+          maxLength: 255
+          example: "Calle 45 #12-34"
+        latitude:
+          type: number
+          format: float
+          example: 7.132
+        longitude:
+          type: number
+          format: float
+          example: -73.095
+        phone:
+          type: string
+          example: "3001234567"
+        hours:
+          type: string
+          example: "Lun-Vie 7am-5pm, Sáb 8am-12pm"
+        type:
+          type: string
+          enum: [FIXED, MOBILE]
+        isActive:
+          type: boolean
+          default: true
+    UpdatePointInput:
+      type: object
+      properties:
+        name:
+          type: string
+        address:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        phone:
+          type: string
+        hours:
+          type: string
+        type:
+          type: string
+          enum: [FIXED, MOBILE]
+        isActive:
+          type: boolean

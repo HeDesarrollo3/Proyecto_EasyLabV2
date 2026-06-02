@@ -1,0 +1,168 @@
+# Requisitos del Donante — EasyLab v2
+---
+openapi: "3.0.3"
+info:
+  title: Requisitos de Donación
+  description: >
+    Gestiona los requisitos que debe cumplir un donante para donar sangre.
+    Se almacenan en `donation_requirements`. La app móvil los muestra como
+    lista con íconos. El admin web permite crearlos, editarlos y activarlos.
+  version: "1.0.0"
+servers:
+  - url: http://localhost:3000
+paths:
+  # ───────────── PÚBLICO ─────────────
+  /requirements:
+    get:
+      summary: Requisitos activos (para la app móvil)
+      description: >
+        Solo requisitos con `is_active = true`, ordenados por `sort_order ASC`.
+        Usado en pantalla "Requisitos de Donación" de la app.
+      tags:
+        - Requirements
+      responses:
+        "200":
+          description: Lista de requisitos activos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Requirement"
+  # ───────────── ADMIN (JWT) ─────────────
+  /requirements/admin:
+    get:
+      summary: Todos los requisitos (admin)
+      tags:
+        - Requirements Admin
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Lista completa
+  /requirements:
+    post:
+      summary: Crea un requisito
+      tags:
+        - Requirements Admin
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRequirementInput"
+      responses:
+        "201":
+          description: Requisito creado
+  /requirements/{id}:
+    patch:
+      summary: Actualiza un requisito
+      tags:
+        - Requirements Admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateRequirementInput"
+      responses:
+        "200":
+          description: Requisito actualizado
+    delete:
+      summary: Elimina un requisito
+      tags:
+        - Requirements Admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Requisito eliminado
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Requirement:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+          maxLength: 100
+          example: "Edad"
+        subtitle:
+          type: string
+          maxLength: 255
+          example: "Tener entre 18 y 65 años"
+        icon:
+          type: string
+          example: "cake"
+        category:
+          type: string
+          example: "General"
+        order:
+          type: integer
+        isActive:
+          type: boolean
+    CreateRequirementInput:
+      type: object
+      required:
+        - title
+        - subtitle
+      properties:
+        title:
+          type: string
+          maxLength: 100
+          example: "Edad"
+        subtitle:
+          type: string
+          maxLength: 255
+          example: "Tener entre 18 y 65 años"
+        icon:
+          type: string
+          default: "check-circle"
+          example: "cake"
+        category:
+          type: string
+          default: "General"
+          example: "Salud"
+        order:
+          type: integer
+          default: 0
+        isActive:
+          type: boolean
+          default: true
+    UpdateRequirementInput:
+      type: object
+      properties:
+        title:
+          type: string
+        subtitle:
+          type: string
+        icon:
+          type: string
+        category:
+          type: string
+        order:
+          type: integer
+        isActive:
+          type: boolean

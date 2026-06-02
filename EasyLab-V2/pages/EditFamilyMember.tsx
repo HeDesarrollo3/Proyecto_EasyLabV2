@@ -22,6 +22,7 @@ const EditFamilyMember: React.FC = () => {
     const router = useRouter();
     const insets = useSafeAreaInsets();
     const { id } = useLocalSearchParams();
+    const memberId = Array.isArray(id) ? id[0] : id;
     const { user, updateUser, updateFamilyMemberDetail, getFamilyMemberDetail } = useAuth();
     const [isFetching, setIsFetching] = useState(true);
 
@@ -68,10 +69,10 @@ const EditFamilyMember: React.FC = () => {
 
     useEffect(() => {
         const loadDetail = async () => {
-            if (!id) return;
+            if (!memberId) return;
             
             setIsFetching(true);
-            const result = await getFamilyMemberDetail(id);
+            const result = await getFamilyMemberDetail(memberId);
             
             if (result.success && result.data) {
                 const data = result.data;
@@ -110,10 +111,10 @@ const EditFamilyMember: React.FC = () => {
             setIsFetching(false);
         };
 
-        if (id) {
+        if (memberId) {
             loadDetail();
         }
-    }, [id]);
+    }, [memberId]);
 
     const handleChange = (name: string, value: string) => {
         setFormData(prev => ({ ...prev, [name]: value }));
@@ -139,7 +140,7 @@ const EditFamilyMember: React.FC = () => {
         formData.eps;
 
     const handleSubmit = async () => {
-        if (!isAllValid || !id) return;
+        if (!isAllValid || !memberId) return;
         
         setIsSaving(true);
         try {
@@ -150,7 +151,7 @@ const EditFamilyMember: React.FC = () => {
                 eps: formData.eps
             };
 
-            const result = await updateFamilyMemberDetail(id as string, payload);
+            const result = await updateFamilyMemberDetail(memberId, payload);
             
             if (result.success) {
                 Alert.alert("Éxito", "Información del familiar actualizada correctamente.");

@@ -17,14 +17,16 @@ async function bootstrap() {
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true, // Automatically strip non-whitelisted properties
-      forbidNonWhitelisted: true, // Throw error if non-whitelisted properties are present
+      forbidNonWhitelisted: false, // Don't throw error if non-whitelisted properties are present
       transform: true, // Automatically transform payloads to be objects typed according to their DTO classes
     }),
   );
 
   app.enableCors(); // Always useful to enable early on
 
+
   // await app.listen(process.env.PORT ?? 3000);
   await app.listen(3000, '0.0.0.0');
+
 }
 bootstrap();
